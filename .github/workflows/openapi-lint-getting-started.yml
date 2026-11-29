@@ -13,7 +13,7 @@ defaults:
     working-directory: openapi-lint-getting-started
 
 jobs:
-  s2-s6:
+  s3-s5:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
