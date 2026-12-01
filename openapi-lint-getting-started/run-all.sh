@@ -63,12 +63,13 @@ fi
 
 if run 4; then
   s4=$(workdir section4)
-  cp redocly.yaml "$s4/"
   (cd "$s4" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section4-generate.txt 2>&1
   echo "exit code: $?" >> results/section4-generate.txt
   cp "$s4/.redocly.lint-ignore.yaml" results/section4-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 4"
   lint "$s4" section4-lint || abort "the lint with the ignore file did not pass, so the changes have no passing state to start from"
   lint_json "$s4" section4-lint
+  one_change section4-operation-without-summary operation-without-summary
+  lint_json "$here/results/work/section4-operation-without-summary" section4-operation-without-summary
   one_change section4-warn-only string-quantity-example
 fi
 

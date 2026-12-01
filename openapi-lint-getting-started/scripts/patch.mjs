@@ -1,6 +1,32 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const patches = {
+  'operation-without-summary': {
+    before: '  /refunds:\n',
+    insert: [
+      '  /orders/{id}/receipt:',
+      '    parameters:',
+      "      - $ref: '#/components/parameters/OrderId'",
+      '    get:',
+      '      tags:',
+      '        - orders',
+      '      operationId: getOrderReceipt',
+      '      responses:',
+      "        '200':",
+      '          description: The receipt of the order.',
+      '          content:',
+      '            application/json:',
+      '              schema:',
+      "                $ref: '#/components/schemas/Order'",
+      "        '401':",
+      "          $ref: '#/components/responses/Unauthorized'",
+      "        '403':",
+      "          $ref: '#/components/responses/Forbidden'",
+      "        '404':",
+      "          $ref: '#/components/responses/NotFound'",
+      '',
+    ].join('\n'),
+  },
   'snake-case-property-in-order': {
     after: '          format: date-time\n',
     insert: '        updated_at:\n          type: string\n          format: date-time\n',
@@ -31,9 +57,11 @@ if (!patch) {
   process.exit(2);
 }
 const text = readFileSync(file, 'utf8');
-const parts = text.split(patch.after);
+const anchor = patch.before ?? patch.after;
+const parts = text.split(anchor);
 if (parts.length !== 2) {
   console.error(`${name}: expected the anchor once in ${file}, found ${parts.length - 1}`);
   process.exit(1);
 }
-writeFileSync(file, parts[0] + patch.after + patch.insert + parts[1]);
+const added = patch.before ? patch.insert + anchor : anchor + patch.insert;
+writeFileSync(file, parts[0] + added + parts[1]);
