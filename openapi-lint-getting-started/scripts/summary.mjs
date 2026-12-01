@@ -24,15 +24,6 @@ const counts = (name) => {
 };
 const problemRow = (p) => `| \`${p.ruleId}\` | ${p.severity} | \`${p.location[0].pointer}\` |`;
 const fence = (lang, text) => ['```' + lang, text.trimEnd(), '```'];
-const changeTable = (change, file) => {
-  const c = counts(file);
-  return [
-    '| change | exit code | errors | warnings | ignored |',
-    '| --- | ---: | ---: | ---: | ---: |',
-    `| ${change} | ${exitCode(file)} | ${c.errors} | ${c.warnings} | ${c.ignored} |`,
-  ];
-};
-
 const out = ['# openapi-lint-getting-started', ''];
 const ran = (n) => existsSync(join(results, 'work', `section${n}`));
 
@@ -69,14 +60,26 @@ if (ran(4)) {
 }
 
 if (ran(5)) {
+  const rows = [
+    ['add `redocly.yaml`', 'section5-lint.txt'],
+    ['regenerate the ignore file', 'section5-regenerated-lint.txt'],
+    ['add `updated_at` to `Order`', 'section5-updated-at-in-order.txt'],
+  ];
   out.push('## Section 5: a camelCase rule', '');
   out.push('`redocly.yaml`:', '', ...fence('yaml', read('work/section5/redocly.yaml')), '');
-  out.push('The finding of the added rule when linting with this config and no ignore file.', '');
+  out.push('`redocly lint openapi.yaml` after each step, in order, starting from the section 4 ignore file:', '');
+  out.push('| change | exit code | errors | warnings | ignored |', '| --- | ---: | ---: | ---: | ---: |');
+  for (const [change, file] of rows) {
+    const c = counts(file);
+    out.push(`| ${change} | ${exitCode(file)} | ${c.errors} | ${c.warnings} | ${c.ignored} |`);
+  }
+  out.push('', 'The findings after adding `redocly.yaml`:', '');
   out.push('| rule | severity | JSON pointer |', '| --- | --- | --- |');
-  for (const p of json('section5-lint.json').problems.filter((p) => p.ruleId.startsWith('rule/'))) out.push(problemRow(p));
-  out.push('', ...fence('', [countLine('section5-lint.txt'), `exit code: ${exitCode('section5-lint.txt')}`].join('\n')), '');
-  out.push('`redocly lint openapi.yaml` after one change on top of the ignore file:', '');
-  out.push(...changeTable('add `updated_at` to the ignored `Order` schema', 'section5-error-in-excluded-schema.txt'), '');
+  for (const p of json('section5-lint.json').problems) out.push(problemRow(p));
+  out.push('', 'The findings after adding `updated_at` to `Order`:', '');
+  out.push('| rule | severity | JSON pointer |', '| --- | --- | --- |');
+  for (const p of json('section5-updated-at-in-order.json').problems) out.push(problemRow(p));
+  out.push('');
 }
 
 writeFileSync(join(results, 'summary.md'), out.join('\n'));

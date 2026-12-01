@@ -48,9 +48,9 @@ lint_json() {
 }
 
 one_change() {
-  local name=$1 patch=$2 d
+  local name=$1 patch=$2 base=${3:-${s4:-}} d
   d=$here/results/work/$name
-  cp -R "$s4" "$d"
+  cp -R "$base" "$d"
   node scripts/patch.mjs "$d/openapi.yaml" "$patch" || abort "the change $patch could not be applied"
   lint "$d" "$name"
 }
@@ -74,11 +74,18 @@ if run 4; then
 fi
 
 if run 5; then
-  s5=$(workdir section5)
+  [ -n "${s4:-}" ] || abort "section 5 starts from the section 4 ignore file of the same run: run ./run-all.sh 4 5"
+  s5=$here/results/work/section5
+  cp -R "$s4" "$s5"
   cp redocly.yaml "$s5/"
   lint "$s5" section5-lint
   lint_json "$s5" section5-lint
-  one_change section5-error-in-excluded-schema snake-case-property-in-order
+  (cd "$s5" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section5-generate.txt 2>&1
+  echo "exit code: $?" >> results/section5-generate.txt
+  cp "$s5/.redocly.lint-ignore.yaml" results/section5-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 5"
+  lint "$s5" section5-regenerated-lint || abort "the lint with the regenerated ignore file did not pass, so the change has no passing state to start from"
+  one_change section5-updated-at-in-order snake-case-property-in-order "$s5"
+  lint_json "$here/results/work/section5-updated-at-in-order" section5-updated-at-in-order
 fi
 
 node scripts/summary.mjs results || abort "results/summary.md could not be written"
