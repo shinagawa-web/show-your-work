@@ -77,7 +77,7 @@ if run 5; then
   [ -n "${s4:-}" ] || abort "section 5 starts from the section 4 ignore file of the same run: run ./run-all.sh 4 5"
   s5=$here/results/work/section5
   cp -R "$s4" "$s5"
-  cp redocly.yaml "$s5/"
+  cp section5/redocly.yaml "$s5/"
   lint "$s5" section5-lint
   lint_json "$s5" section5-lint
   (cd "$s5" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section5-generate.txt 2>&1

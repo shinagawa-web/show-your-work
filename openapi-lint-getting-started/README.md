@@ -18,7 +18,7 @@ The job fails when the verification cannot be done (an install fails, no ignore 
 |---|---|
 | Section 3 | Lints `openapi.yaml` with no config file |
 | Section 4 | Generates `.redocly.lint-ignore.yaml` with no config file and lints again with it. Then, each on its own copy, applies one change from `scripts/patch.mjs` (`GET /orders/{id}/receipt` without `summary`, or a string `quantity` example) and lints |
-| Section 5 | Adds `redocly.yaml` to the section 4 directory and lints, regenerates `.redocly.lint-ignore.yaml` and lints again, then applies one change from `scripts/patch.mjs` (`updated_at` in `Order`) and lints |
+| Section 5 | Copies `section5/redocly.yaml` into the section 4 directory and lints, regenerates `.redocly.lint-ignore.yaml` and lints again, then applies one change from `scripts/patch.mjs` (`updated_at` in `Order`) and lints |
 
 `openapi.yaml` has these findings on purpose: an example value that does not match its schema, a duplicated `operationId`, a path parameter that is not defined, operations without `summary`, no `license` in `info`, and a snake_case property in `Order`.
 
