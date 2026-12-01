@@ -68,8 +68,8 @@ if run 4; then
   cp "$s4/.redocly.lint-ignore.yaml" results/section4-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 4"
   lint "$s4" section4-lint || abort "the lint with the ignore file did not pass, so the changes have no passing state to start from"
   lint_json "$s4" section4-lint
-  one_change section4-operation-without-summary operation-without-summary
-  lint_json "$here/results/work/section4-operation-without-summary" section4-operation-without-summary
+  one_change section4-undefined-path-parameter undefined-path-parameter
+  lint_json "$here/results/work/section4-undefined-path-parameter" section4-undefined-path-parameter
   one_change section4-warn-only string-quantity-example
 fi
 

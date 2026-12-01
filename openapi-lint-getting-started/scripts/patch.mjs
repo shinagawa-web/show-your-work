@@ -1,15 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const patches = {
-  'operation-without-summary': {
+  'undefined-path-parameter': {
     before: '  /refunds:\n',
     insert: [
       '  /orders/{id}/receipt:',
-      '    parameters:',
-      "      - $ref: '#/components/parameters/OrderId'",
       '    get:',
-      '      tags:',
-      '        - orders',
+      '      summary: Get the receipt of an order',
       '      operationId: getOrderReceipt',
       '      responses:',
       "        '200':",
@@ -18,10 +15,6 @@ const patches = {
       '            application/json:',
       '              schema:',
       "                $ref: '#/components/schemas/Order'",
-      "        '401':",
-      "          $ref: '#/components/responses/Unauthorized'",
-      "        '403':",
-      "          $ref: '#/components/responses/Forbidden'",
       "        '404':",
       "          $ref: '#/components/responses/NotFound'",
       '',

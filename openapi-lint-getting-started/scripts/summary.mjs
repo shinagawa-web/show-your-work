@@ -36,10 +36,10 @@ if (ran(3)) {
 }
 
 if (ran(4)) {
-  const changeA = 'section4-operation-without-summary';
+  const changeA = 'section4-undefined-path-parameter';
   const changeB = 'section4-warn-only';
   const rows = [
-    ['add `GET /orders/{id}/receipt` without `summary`', `${changeA}.txt`],
+    ['add `GET /orders/{id}/receipt` without its path parameter', `${changeA}.txt`],
     ['add a string `quantity` example to `GET /orders/{id}/items/{itemId}`', `${changeB}.txt`],
   ];
   out.push('## Section 4: the ignore file', '');
@@ -53,7 +53,7 @@ if (ran(4)) {
     const c = counts(file);
     out.push(`| ${change} | ${exitCode(file)} | ${c.errors} | ${c.warnings} | ${c.ignored} |`);
   }
-  out.push('', 'The finding after adding `GET /orders/{id}/receipt` without `summary`:', '');
+  out.push('', 'The finding after adding `GET /orders/{id}/receipt` without its path parameter:', '');
   out.push('| rule | severity | JSON pointer |', '| --- | --- | --- |');
   for (const p of json(`${changeA}.json`).problems) out.push(problemRow(p));
   out.push('');
