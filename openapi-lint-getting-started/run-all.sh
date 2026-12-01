@@ -6,12 +6,25 @@ start=$(date +%s.%N)
 el() { awk -v a="$(date +%s.%N)" -v b="$start" 'BEGIN{printf "%.1f", a-b}'; }
 export REDOCLY_SUPPRESS_UPDATE_NOTICE=true NO_COLOR=1
 
-rm -rf results
+sections=("$@")
+for n in "${sections[@]}"; do
+  case "$n" in 3|4|5) ;; *) echo "unknown section: $n (sections: 3 4 5)" >&2; exit 2 ;; esac
+done
+run() { [ ${#sections[@]} -eq 0 ] || [[ " ${sections[*]} " == *" $1 "* ]]; }
+
+if [ ${#sections[@]} -eq 0 ]; then
+  rm -rf results
+else
+  for n in "${sections[@]}"; do rm -rf results/section"$n"-* results/work/section"$n"; done
+  rm -f results/summary.md results/total.txt
+fi
 mkdir -p results/work
 abort() { echo "RUN INVALID: $1" | tee results/summary.md; exit 1; }
 
-npm ci --no-audit --no-fund > results/npm-ci.log 2>&1 || { tail -30 results/npm-ci.log; abort "npm ci failed"; }
-echo "[$(el)s] npm ci done"
+if [ ${#sections[@]} -eq 0 ] || [ ! -d node_modules ]; then
+  npm ci --no-audit --no-fund > results/npm-ci.log 2>&1 || { tail -30 results/npm-ci.log; abort "npm ci failed"; }
+  echo "[$(el)s] npm ci done"
+fi
 
 workdir() {
   local d=$here/results/work/$1
@@ -42,24 +55,30 @@ one_change() {
   lint "$d" "$name"
 }
 
-s3=$(workdir section3)
-lint "$s3" section3-lint
-lint_json "$s3" section3-lint
+if run 3; then
+  s3=$(workdir section3)
+  lint "$s3" section3-lint
+  lint_json "$s3" section3-lint
+fi
 
-s4=$(workdir section4)
-cp redocly.yaml "$s4/"
-(cd "$s4" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section4-generate.txt 2>&1
-echo "exit code: $?" >> results/section4-generate.txt
-cp "$s4/.redocly.lint-ignore.yaml" results/section4-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 4"
-lint "$s4" section4-lint || abort "the lint with the ignore file did not pass, so the changes have no passing state to start from"
-lint_json "$s4" section4-lint
-one_change section4-warn-only string-quantity-example
+if run 4; then
+  s4=$(workdir section4)
+  cp redocly.yaml "$s4/"
+  (cd "$s4" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section4-generate.txt 2>&1
+  echo "exit code: $?" >> results/section4-generate.txt
+  cp "$s4/.redocly.lint-ignore.yaml" results/section4-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 4"
+  lint "$s4" section4-lint || abort "the lint with the ignore file did not pass, so the changes have no passing state to start from"
+  lint_json "$s4" section4-lint
+  one_change section4-warn-only string-quantity-example
+fi
 
-s5=$(workdir section5)
-cp redocly.yaml "$s5/"
-lint "$s5" section5-lint
-lint_json "$s5" section5-lint
-one_change section5-error-in-excluded-schema snake-case-property-in-order
+if run 5; then
+  s5=$(workdir section5)
+  cp redocly.yaml "$s5/"
+  lint "$s5" section5-lint
+  lint_json "$s5" section5-lint
+  one_change section5-error-in-excluded-schema snake-case-property-in-order
+fi
 
 node scripts/summary.mjs results || abort "results/summary.md could not be written"
 
