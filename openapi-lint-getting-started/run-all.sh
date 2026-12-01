@@ -63,18 +63,13 @@ fi
 
 if run 4; then
   s4=$(workdir section4)
-  (cd "$s4" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section4-generate.txt 2>&1
-  echo "exit code: $?" >> results/section4-generate.txt
-  cp "$s4/.redocly.lint-ignore.yaml" results/section4-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 4"
-  lint "$s4" section4-lint || abort "the lint with the ignore file did not pass, so the changes have no passing state to start from"
-  lint_json "$s4" section4-lint
-  one_change section4-undefined-path-parameter undefined-path-parameter
-  lint_json "$here/results/work/section4-undefined-path-parameter" section4-undefined-path-parameter
+  node scripts/patch.mjs "$s4/openapi.yaml" fix-existing-findings || abort "the fixes of the existing findings could not be applied"
+  lint "$s4" section4-fixed || abort "the lint after the fixes did not pass, so the change has no passing state to start from"
   one_change section4-warn-only string-quantity-example
 fi
 
 if run 5; then
-  [ -n "${s4:-}" ] || abort "section 5 starts from the section 4 ignore file of the same run: run ./run-all.sh 4 5"
+  [ -n "${s4:-}" ] || abort "section 5 starts from the fixed definition of section 4 in the same run: run ./run-all.sh 4 5"
   s5=$here/results/work/section5
   cp -R "$s4" "$s5"
   cp section5/redocly.yaml "$s5/"
@@ -83,7 +78,7 @@ if run 5; then
   (cd "$s5" && npx redocly lint --generate-ignore-file openapi.yaml) > results/section5-generate.txt 2>&1
   echo "exit code: $?" >> results/section5-generate.txt
   cp "$s5/.redocly.lint-ignore.yaml" results/section5-lint-ignore.yaml || abort "no .redocly.lint-ignore.yaml was generated in section 5"
-  lint "$s5" section5-regenerated-lint || abort "the lint with the regenerated ignore file did not pass, so the change has no passing state to start from"
+  lint "$s5" section5-ignore-lint || abort "the lint with the ignore file did not pass, so the change has no passing state to start from"
   one_change section5-updated-at-in-order snake-case-property-in-order "$s5"
   lint_json "$here/results/work/section5-updated-at-in-order" section5-updated-at-in-order
 fi
