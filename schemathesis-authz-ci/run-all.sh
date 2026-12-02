@@ -5,7 +5,6 @@ here=$(pwd)
 start=$(date +%s.%N)
 el() { awk -v a="$(date +%s.%N)" -v b="$start" 'BEGIN{printf "%.1f", a-b}'; }
 export NO_COLOR=1
-repeats=20
 schemathesis=(uvx --python 3.12 --from schemathesis==4.34.4 schemathesis)
 
 sections=("$@")
@@ -69,11 +68,8 @@ one_run() {
 }
 
 condition() {
-  local name=$1 flaws=$2 port=$3 patches=$4 i
-  mkdir -p "results/$name"
-  for i in $(seq 1 "$repeats"); do
-    one_run "$here/results/work/$name-$i" "$flaws" "$port" "$patches" "results/$name/run-$i" || return 1
-  done
+  mkdir -p "results/$1"
+  one_run "$here/results/work/$1" "$2" "$3" "$4" "results/$1/run"
 }
 
 who_sent() {

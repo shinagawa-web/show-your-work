@@ -1,6 +1,6 @@
 # schemathesis-authz-ci
 
-Schemathesis reads the OpenAPI definition of a small orders API and runs two checks against an Express server that implements it: `ignored_auth`, which sends requests without credentials, and `object_level_authorization`, which repeats one user's reads as another user. Each condition removes one authentication or owner check from the server, or changes the Schemathesis configuration, and the run is repeated to see whether the report changes. Tests written with `node:test` send the writes and the list request as the other user, for the same conditions.
+Schemathesis reads the OpenAPI definition of a small orders API and runs two checks against an Express server that implements it: `ignored_auth`, which sends requests without credentials, and `object_level_authorization`, which repeats one user's reads as another user. Each condition removes one authentication or owner check from the server, or changes the Schemathesis configuration. Tests written with `node:test` send the writes and the list request as the other user, for the same conditions.
 
 ## Run
 
@@ -8,8 +8,8 @@ Schemathesis reads the OpenAPI definition of a small orders API and runs two che
 
 | Job | What it runs |
 |---|---|
-| `s3` | `./run-all.sh 3`: the base server, A1, A2, B3 and B4, each repeated, and one more base run with HAR and VCR reports |
-| `s4` | `./run-all.sh 4`: A3, A4, B1 and B2, each repeated, and the tests in `tests/` against the base server and each of these conditions |
+| `s3` | `./run-all.sh 3`: the base server, A1, A2, B3 and B4, once each, and one more base run with HAR and VCR reports |
+| `s4` | `./run-all.sh 4`: A3, A4, B1 and B2, once each, and the tests in `tests/` against the base server and each of these conditions |
 | `report` | Merges the results of the other jobs into `results/summary.md` |
 
 Each job writes its part of `results/summary.md` to its job summary and uploads `results/` as an artifact named `schemathesis-authz-ci-<job>`. The `report` job writes the merged summary to its job summary, to a comment on the open pull request for the branch (the same comment is overwritten on every run), and to the `schemathesis-authz-ci-summary` artifact. A job fails when Schemathesis cannot be installed, a server does not start, a change cannot be applied, a Schemathesis run ends with an exit code other than 0 or 1, or not every test runs. `results/summary.md` then holds a `RUN INVALID` line.
@@ -39,13 +39,12 @@ Under `results/`:
 
 | File | What it records |
 |---|---|
-| `<condition>/run-<n>.txt` | Schemathesis output of run `n`, ending with its exit code |
-| `<condition>/run-<n>-access.log` | Access log of the server during run `n` |
+| `<condition>/run.txt` | Schemathesis output, ending with its exit code |
+| `<condition>/run-access.log` | Access log of the server during the Schemathesis run |
 | `<condition>/tests.txt` | TAP output of `node --test`, ending with its exit code |
 | `<condition>/tests-access.log` | Access log of the server during the tests |
 | `section3-who-sent/report/` | HAR and VCR reports of the extra base run |
 | `section3-who-sent/who-sent.json` | Lines that mention bob in the output and the reports, the `Authorization` values in the reports, and the reads sent as bob in the access log |
-| `repeats.txt` | Per run: exit code, failure codes, reads sent as bob, reads of `GET /orders/{id}` sent as bob, and the seed |
 | `summary.md` | The tables of the summary |
 
 ## Pinned versions
