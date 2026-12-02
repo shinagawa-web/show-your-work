@@ -255,6 +255,7 @@ components:
         quantity:
           type: integer
           minimum: 1
+          maximum: 100
     Order:
       type: object
       required:
