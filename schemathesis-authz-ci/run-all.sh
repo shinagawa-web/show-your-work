@@ -59,6 +59,12 @@ fail_on() {
   printf '\n[warnings]\nfail-on = true\n' >> "$here/results/work/$1/schemathesis.toml"
 }
 
+drop_product_ids() {
+  local toml=$here/results/work/$1/schemathesis.toml
+  awk '/^\[\[operations\]\]$/ { skip = 1 } skip && /^$/ { skip = 0; next } !skip' "$toml" > "$toml.new" && mv "$toml.new" "$toml" || return 1
+  ! grep -q 'getProduct' "$toml"
+}
+
 st_run() {
   local name=$1 work=$here/results/work/$2 flaws=$3 port=$4 out=results/$1 pid rc
   shift 4
@@ -70,7 +76,7 @@ st_run() {
   stop "$pid"
 }
 
-fixes=(before document-statuses refund-amount-integer method-not-allowed product-ids order-items product-id-example)
+fixes=(before required-auth quantity-minimum quantity-maximum method-not-allowed refund-order-id-type json-error-handler amount-number)
 
 step() {
   local i=$1 name=section4/$1-${fixes[$1]}
@@ -95,14 +101,15 @@ baseline() {
 
 missing_data() {
   local name=section5/$1
-  subject "$name" 1 2 3 4 6 || return 1
+  subject "$name" 1 2 3 4 5 6 7 || return 1
+  drop_product_ids "$name" || return 1
   [ "$2" = on ] && fail_on "$name"
   st_run "$name" "$name" "" "$3"
 }
 
 after_flaw() {
   local name=section5/$1
-  subject "$name" 1 2 3 4 5 6 || return 1
+  subject "$name" 1 2 3 4 5 6 7 || return 1
   st_run "$name" "$name" "$2" "$3"
 }
 
@@ -116,9 +123,9 @@ wait_jobs() {
 }
 
 if run 4; then
-  for i in 0 1 2 3 4 5 6; do start_job step "$i"; done
+  for i in 0 1 2 3 4 5 6 7; do start_job step "$i"; done
   wait_jobs || abort "a section 4 run could not be set up"
-  node scripts/operations.mjs results/section4/6-product-id-example || abort "scripts/operations.mjs failed"
+  node scripts/operations.mjs results/section4/7-amount-number || abort "scripts/operations.mjs failed"
   echo "[$(el)s] section 4 done"
 fi
 

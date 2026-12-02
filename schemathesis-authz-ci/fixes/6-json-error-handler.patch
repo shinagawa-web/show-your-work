@@ -1,0 +1,13 @@
+--- a/server.mjs
++++ b/server.mjs
+@@ -176,5 +176,10 @@
+ 
+ app.use((req, res) => error(res, 404, 'not_found', 'No such route.'));
+ 
++app.use((err, req, res, next) => {
++  if (res.headersSent) return next(err);
++  error(res, err.status && err.status < 500 ? err.status : 500, 'error', err.status && err.status < 500 ? 'The request is invalid.' : 'Internal error.');
++});
++
+ const port = Number(process.env.PORT || 3000);
+ app.listen(port, '127.0.0.1', () => console.error(`listening on ${port}`));

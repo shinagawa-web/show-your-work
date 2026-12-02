@@ -36,7 +36,8 @@ function createOrder(owner, productId, quantity, status = 'pending') {
 createOrder('bob', '8e2f3a4b-5c6d-4e7f-9a0b-2c3d4e5f6a7b', 1, 'paid');
 
 function orderView(order) {
-  const view = { id: order.id, status: order.status, amount: order.amount, created_at: order.created_at };
+  const orderItems = [...items.values()].filter((i) => i.orderId === order.id).map(({ id, productId, quantity }) => ({ id, productId, quantity }));
+  const view = { id: order.id, status: order.status, amount: String(order.amount), items: orderItems, created_at: order.created_at };
   return view;
 }
 
@@ -77,6 +78,13 @@ function authenticate(req, res, next) {
   next();
 }
 
+function optionalAuthenticate(req, res, next) {
+  const match = /^Bearer (.+)$/.exec(req.get('authorization') || '');
+  const user = match && tokens.get(match[1]);
+  if (user) req.user = user;
+  next();
+}
+
 api.get('/products/:id', (req, res) => {
   const product = products.get(req.params.id);
   if (!product) return error(res, 404, 'not_found', 'The product does not exist.');
@@ -91,6 +99,14 @@ if (flaws.has('invoices-no-auth')) {
   });
 }
 
+api.get('/orders/:id/items/:itemId', optionalAuthenticate, (req, res) => {
+  const order = ownedOrder(req);
+  const item = items.get(req.params.itemId);
+  if (!order || !item || item.orderId !== order.id) return error(res, 404, 'not_found', 'The item does not exist.');
+  const { id, productId, quantity } = item;
+  res.json({ id, productId, quantity });
+});
+
 api.use(authenticate);
 
 const ownedOrder = (req, allowOthers = false) => {
@@ -104,7 +120,7 @@ api.post('/orders', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { productId, quantity } = body;
-  if (typeof productId !== 'string' || !isPositiveInteger(quantity) || quantity > 100) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
+  if (typeof productId !== 'string' || !Number.isSafeInteger(quantity) || quantity < 0 || quantity >= 100) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
   if (!products.has(productId)) return error(res, 422, 'unknown_product', 'The product does not exist.');
   res.status(201).json(orderView(createOrder(req.user, productId, quantity)));
 });
@@ -127,20 +143,12 @@ api.post('/orders/:id/cancel', (req, res) => {
   res.json(orderView(order));
 });
 
-api.get('/orders/:id/items/:itemId', (req, res) => {
-  const order = ownedOrder(req);
-  const item = items.get(req.params.itemId);
-  if (!order || !item || item.orderId !== order.id) return error(res, 404, 'not_found', 'The item does not exist.');
-  const { id, productId, quantity } = item;
-  res.json({ id, productId, quantity });
-});
-
 api.post('/refunds', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { orderId, amount } = body;
-  if (typeof orderId !== 'string' || !isPositiveInteger(amount)) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
-  const order = orders.get(orderId);
+  if (!Number.isInteger(amount) || amount < 1) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
+  const order = orders.get(orderId.toLowerCase());
   if (!order || order.owner !== req.user) return error(res, 404, 'not_found', 'The order does not exist.');
   const refunded = [...refunds.values()].filter((r) => r.orderId === orderId).reduce((sum, r) => sum + r.amount, 0);
   if (refunded + amount > order.amount) return error(res, 409, 'over_refund', 'The amount exceeds what is left to refund.');
@@ -158,11 +166,6 @@ api.get('/invoices', (req, res) => {
 });
 
 app.use((req, res) => error(res, 404, 'not_found', 'No such route.'));
-
-app.use((err, req, res, next) => {
-  if (res.headersSent) return next(err);
-  error(res, err.status && err.status < 500 ? err.status : 500, 'error', err.status && err.status < 500 ? 'The request is invalid.' : 'Internal error.');
-});
 
 const port = Number(process.env.PORT || 3000);
 app.listen(port, '127.0.0.1', () => console.error(`listening on ${port}`));
