@@ -125,7 +125,7 @@ if (has('section4-base')) {
   out.push('| Condition | Passed | Failed | Failed tests |', '|---|--:|--:|---|');
   for (const [name, text] of [['section4-base', 'Base'], ...conditions4]) {
     const t = tests(name);
-    if (Number.isNaN(t.pass) || Number.isNaN(t.fail) || t.pass + t.fail !== 3) invalid.push(`the tests in ${name} did not all run`);
+    if (Number.isNaN(t.pass) || Number.isNaN(t.fail) || t.pass + t.fail !== 4) invalid.push(`the tests in ${name} did not all run`);
     out.push(`| ${text} | ${t.pass} | ${t.fail} | ${t.failed.join('<br>')} |`);
   }
   out.push('');

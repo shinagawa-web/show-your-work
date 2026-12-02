@@ -59,3 +59,9 @@ test("bob's order list does not include alice's order", async () => {
   const ids = (await res.json()).map((o) => o.id);
   assert.ok(!ids.includes(order.id), "alice's order is in bob's list");
 });
+
+test("bob cannot read alice's order", async () => {
+  const order = await createAliceOrder();
+  const res = await call(bob, 'GET', `/orders/${order.id}`);
+  assert.equal(res.status, 404, `bob got ${res.status}`);
+});

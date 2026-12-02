@@ -1,6 +1,6 @@
 # schemathesis-authz-ci
 
-Schemathesis reads the OpenAPI definition of a small orders API and runs two checks against an Express server that implements it: `ignored_auth`, which sends requests without credentials, and `object_level_authorization`, which repeats one user's reads as another user. Each condition removes one authentication or owner check from the server, or changes the Schemathesis configuration. Tests written with `node:test` send the writes and the list request as the other user, for the same conditions.
+Schemathesis reads the OpenAPI definition of a small orders API and runs two checks against an Express server that implements it: `ignored_auth`, which sends requests without credentials, and `object_level_authorization`, which repeats one user's reads as another user. Each condition removes one authentication or owner check from the server, or changes the Schemathesis configuration. Tests written with `node:test` send the writes, the list request and a read of an order as the other user, for the same conditions.
 
 ## Run
 
