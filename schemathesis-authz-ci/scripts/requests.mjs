@@ -19,7 +19,7 @@ for (const chunk of readFileSync(`${dir}/vcr.yaml`, 'utf8').split('\n- id: ').sl
   const id = chunk.slice(0, chunk.indexOf('\n')).replaceAll("'", '');
   const [meta, rest = ''] = chunk.split('\n  request:\n');
   const request = rest.split('\n  response:\n')[0];
-  const body = request.match(/\n    body:\n      encoding: '[^']*'\n      string: (".*")\n/);
+  const body = request.match(/\n    body:\n      encoding: '[^']*'\n      string: (".*")$/m);
   const checks = [...meta.matchAll(/\n    - name: '([^']+)'\n      status: '([^']+)'/g)].map((m) => `${m[1]}: ${m[2]}`);
   const entry = { phase: meta.match(/\n  phase:\n    name: '([^']+)'/)?.[1] ?? '?', body: body ? unquote(body[1]) : '', checks };
   records.set(id, [...(records.get(id) ?? []), entry]);
