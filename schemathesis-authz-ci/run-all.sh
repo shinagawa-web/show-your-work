@@ -95,7 +95,7 @@ baseline() {
 
 missing_data() {
   local name=section5/$1
-  subject "$name" 1 2 3 5 6 || return 1
+  subject "$name" 1 2 3 4 6 || return 1
   [ "$2" = on ] && fail_on "$name"
   st_run "$name" "$name" "" "$3"
 }

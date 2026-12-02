@@ -39,8 +39,8 @@ The server requires a bearer token on every operation except `GET /products/{id}
 |---|---|---|---|
 | `section4/0-before` | Before the fixes | | |
 | `section4/<n>-<fix>` | Patches 1 to n | | |
-| `section5/fail-on-off` | Patches 1 to 3, 5 and 6 | | |
-| `section5/fail-on-on` | Patches 1 to 3, 5 and 6 | | `[warnings] fail-on = true` |
+| `section5/fail-on-off` | Patches 1 to 4 and 6 | | |
+| `section5/fail-on-on` | Patches 1 to 4 and 6 | | `[warnings] fail-on = true` |
 | `section5/baseline-1-record` | Before the fixes | | `--baseline baseline.json --continue-on-failure --baseline-update`, no baseline file yet |
 | `section5/baseline-2-record-again` | The same copy | | The same options again |
 | `section5/baseline-3-check` | The same copy | | `--baseline baseline.json` |

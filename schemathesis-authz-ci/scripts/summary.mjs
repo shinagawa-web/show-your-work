@@ -95,8 +95,8 @@ if (has('section4')) {
 }
 
 const conditions5 = [
-  ['fail-on-off', 'After the fixes except 4, without `fail-on`', 0],
-  ['fail-on-on', 'After the fixes except 4, with `[warnings] fail-on = true`', 1],
+  ['fail-on-off', 'After the fixes except 5 (order items), without `fail-on`', 0],
+  ['fail-on-on', 'After the fixes except 5 (order items), with `[warnings] fail-on = true`', 1],
   ['baseline-1-record', 'Before the fixes, `--continue-on-failure --baseline-update`, no baseline file yet', 1],
   ['baseline-2-record-again', 'Before the fixes, `--continue-on-failure --baseline-update` again', ''],
   ['baseline-3-check', 'Before the fixes, `--baseline`', 0],
