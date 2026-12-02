@@ -9,12 +9,15 @@ schemathesis=(uvx --python 3.12 --from schemathesis==4.34.4 schemathesis)
 
 sections=("$@")
 for n in "${sections[@]}"; do
-  case "$n" in 3|4) ;; *) echo "unknown section: $n (sections: 3 4)" >&2; exit 2 ;; esac
+  case "$n" in 3|4|base) ;; *) echo "unknown section: $n (sections: 3 4 base)" >&2; exit 2 ;; esac
 done
 run() { [ ${#sections[@]} -eq 0 ] || [[ " ${sections[*]} " == *" $1 "* ]]; }
 
 if [ ${#sections[@]} -eq 0 ]; then
   rm -rf results
+elif [ "${sections[*]}" = base ]; then
+  rm -f results/section3-base/all-checks* results/section3-base/operations.md
+  rm -rf results/work/section3-base-all-checks
 else
   for n in "${sections[@]}"; do rm -rf results/section"$n"-* results/work/section"$n"-*; done
   rm -f results/summary.md results/total.txt
@@ -72,6 +75,18 @@ condition() {
   one_run "$here/results/work/$1" "$2" "$3" "$4" "results/$1/run" "${@:5}"
 }
 
+base_all_checks() {
+  local port=$1 out=results/section3-base pid rc
+  mkdir -p "$out"
+  workdir "$here/results/work/section3-base-all-checks" || return 1
+  pid=$(serve "" "$port" "$out/all-checks-access.log") || { echo "server did not start" > "$out/all-checks.txt"; return 1; }
+  (cd results/work/section3-base-all-checks && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1") > "$out/all-checks.txt" 2>&1
+  rc=$?
+  echo "exit code: $rc" >> "$out/all-checks.txt"
+  stop "$pid"
+  node scripts/operations.mjs "$out"
+}
+
 base_with_requests() {
   condition section3-base "" "$1" "" --report vcr --report-vcr-path vcr.yaml || return 1
   cp results/work/section3-base/vcr.yaml results/section3-base/vcr.yaml || return 1
@@ -103,6 +118,14 @@ wait_jobs() {
   jobs_pids=()
   return $failed
 }
+
+if run 3 || run base; then
+  start_job base_all_checks 3100
+  wait_jobs || abort "the base with every check could not be set up"
+  echo "[$(el)s] base with every check done"
+fi
+
+[ "${sections[*]}" = base ] && exit 0
 
 if run 3; then
   start_job base_with_requests 3101
