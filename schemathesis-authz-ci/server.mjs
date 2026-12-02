@@ -36,7 +36,8 @@ function createOrder(owner, productId, quantity, status = 'pending') {
 createOrder('bob', '8e2f3a4b-5c6d-4e7f-9a0b-2c3d4e5f6a7b', 1, 'paid');
 
 function orderView(order, viewer) {
-  const view = { id: order.id, status: order.status, amount: order.amount, created_at: order.created_at };
+  const orderItems = [...items.values()].filter((i) => i.orderId === order.id).map(({ id, productId, quantity }) => ({ id, productId, quantity }));
+  const view = { id: order.id, status: order.status, amount: order.amount, items: orderItems, created_at: order.created_at };
   if (flaws.has('can-cancel')) view.canCancel = viewer === order.owner;
   return view;
 }
