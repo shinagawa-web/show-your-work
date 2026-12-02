@@ -141,7 +141,7 @@ api.post('/refunds', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { orderId, amount } = body;
-  if (typeof orderId !== 'string' || !isPositiveInteger(amount)) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
+  if (typeof orderId !== 'string' || !Number.isInteger(amount) || amount < 1) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
   const order = orders.get(orderId);
   if (!order || (order.owner !== req.user && !flaws.has('refund-no-owner'))) return error(res, 404, 'not_found', 'The order does not exist.');
   const refunded = [...refunds.values()].filter((r) => r.orderId === orderId).reduce((sum, r) => sum + r.amount, 0);
