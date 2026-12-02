@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const [dir] = process.argv.slice(2);
-const access = readFileSync(`${dir}/all-checks-access.log`, 'utf8').split('\n')
+const access = readFileSync(`${dir}/run-access.log`, 'utf8').split('\n')
   .map((line) => line.match(/^(\S+) (\S+) user=(\S+) status=(\d+) case=(\S+)$/)).filter(Boolean)
   .map(([, method, path, user, status]) => ({ method, path: path.split('?')[0], user, status: Number(status) }));
 
@@ -36,7 +36,7 @@ const rows = operations.map((op) => {
 writeFileSync(
   `${dir}/operations.md`,
   [
-    '# Requests by operation, base run with every default check',
+    '# Requests by operation, run after the eight fixes',
     '',
     'Counted from the API server access log. The sender comes from the bearer token: no `Authorization` header, a token the server did not issue, or the user the token belongs to. Statuses are given as `status: requests`.',
     '',

@@ -9,17 +9,14 @@ schemathesis=(uvx --python 3.12 --from schemathesis==4.34.4 schemathesis)
 
 sections=("$@")
 for n in "${sections[@]}"; do
-  case "$n" in 3|base) ;; *) echo "unknown section: $n (sections: 3 base)" >&2; exit 2 ;; esac
+  case "$n" in 4|5) ;; *) echo "unknown section: $n (sections: 4 5)" >&2; exit 2 ;; esac
 done
 run() { [ ${#sections[@]} -eq 0 ] || [[ " ${sections[*]} " == *" $1 "* ]]; }
 
 if [ ${#sections[@]} -eq 0 ]; then
   rm -rf results
-elif [ "${sections[*]}" = base ]; then
-  rm -f results/section3-base/all-checks* results/section3-base/operations.md
-  rm -rf results/work/section3-base-all-checks
 else
-  for n in "${sections[@]}"; do rm -rf results/section"$n"-* results/work/section"$n"-*; done
+  for n in "${sections[@]}"; do rm -rf results/section"$n" results/work/section"$n"; done
   rm -f results/summary.md results/total.txt
 fi
 mkdir -p results/work
@@ -49,41 +46,64 @@ stop() {
   while kill -0 "$1" 2>/dev/null; do sleep 0.1; done
 }
 
-workdir() {
-  local fix
-  rm -rf "$1"
-  mkdir -p "$1"
-  cp before/* auth.json "$1/"
-  for fix in fixes/*.patch; do patch -s -p1 -d "$1" < "$fix" || return 1; done
+subject() {
+  local dir=$here/results/work/$1 n
+  shift
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  cp before/* auth.json "$dir/"
+  for n in "$@"; do patch -s -p1 -d "$dir" < fixes/"$n"-*.patch || return 1; done
 }
 
-one_run() {
-  local work=$1 flaws=$2 port=$3 out=$4 pid rc
+fail_on() {
+  printf '\n[warnings]\nfail-on = true\n' >> "$here/results/work/$1/schemathesis.toml"
+}
+
+st_run() {
+  local name=$1 work=$here/results/work/$2 flaws=$3 port=$4 out=results/$1 pid rc
   shift 4
-  workdir "$work" || return 1
-  pid=$(serve "$flaws" "$port" "$out-access.log" "$work/server.mjs") || { echo "server did not start" > "$out.txt"; return 1; }
-  (cd "$work" && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1" \
-    --checks ignored_auth,object_level_authorization "$@") > "$out.txt" 2>&1
-  rc=$?
-  echo "exit code: $rc" >> "$out.txt"
-  stop "$pid"
-}
-
-condition() {
-  mkdir -p "results/$1"
-  one_run "$here/results/work/$1" "$2" "$3" "results/$1/run"
-}
-
-base_all_checks() {
-  local port=$1 out=results/section3-base pid rc
   mkdir -p "$out"
-  workdir "$here/results/work/section3-base-all-checks" || return 1
-  pid=$(serve "" "$port" "$out/all-checks-access.log" "$here/results/work/section3-base-all-checks/server.mjs") || { echo "server did not start" > "$out/all-checks.txt"; return 1; }
-  (cd results/work/section3-base-all-checks && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1") > "$out/all-checks.txt" 2>&1
+  pid=$(serve "$flaws" "$port" "$out/run-access.log" "$work/server.mjs") || { echo "server did not start" > "$out/run.txt"; return 1; }
+  (cd "$work" && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1" "$@") > "$out/run.txt" 2>&1
   rc=$?
-  echo "exit code: $rc" >> "$out/all-checks.txt"
+  echo "exit code: $rc" >> "$out/run.txt"
   stop "$pid"
-  node scripts/operations.mjs "$out"
+}
+
+fixes=(before document-statuses refund-amount-minimum quantity-maximum refund-amount-integer method-not-allowed product-ids order-items product-id-example)
+
+step() {
+  local i=$1 name=section4/$1-${fixes[$1]}
+  subject "$name" $(seq 1 "$i") || return 1
+  st_run "$name" "$name" "" $((3400 + i))
+}
+
+baseline() {
+  local work=section5/baseline
+  subject "$work" || return 1
+  st_run section5/baseline-1-record "$work" "" 3501 --baseline baseline.json --continue-on-failure --baseline-update || return 1
+  cp "results/work/$work/baseline.json" results/section5/baseline-1-record/ || return 1
+  st_run section5/baseline-2-record-again "$work" "" 3501 --baseline baseline.json --continue-on-failure --baseline-update || return 1
+  cp "results/work/$work/baseline.json" results/section5/baseline-2-record-again/ || return 1
+  st_run section5/baseline-3-check "$work" "" 3501 --baseline baseline.json || return 1
+  st_run section5/baseline-4-invoices-no-auth "$work" invoices-no-auth 3501 --baseline baseline.json || return 1
+  subject section5/baseline-fail-on || return 1
+  cp "results/work/$work/baseline.json" results/work/section5/baseline-fail-on/ || return 1
+  fail_on section5/baseline-fail-on
+  st_run section5/baseline-fail-on section5/baseline-fail-on "" 3502 --baseline baseline.json
+}
+
+missing_data() {
+  local name=section5/$1
+  subject "$name" 1 2 3 4 5 7 8 || return 1
+  [ "$2" = on ] && fail_on "$name"
+  st_run "$name" "$name" "" "$3"
+}
+
+after_flaw() {
+  local name=section5/$1
+  subject "$name" 1 2 3 4 5 6 7 8 || return 1
+  st_run "$name" "$name" "$2" "$3"
 }
 
 jobs_pids=()
@@ -95,20 +115,21 @@ wait_jobs() {
   return $failed
 }
 
-if run 3 || run base; then
-  start_job base_all_checks 3100
-  wait_jobs || abort "the base with every check could not be set up"
-  echo "[$(el)s] base with every check done"
+if run 4; then
+  for i in 0 1 2 3 4 5 6 7 8; do start_job step "$i"; done
+  wait_jobs || abort "a section 4 run could not be set up"
+  node scripts/operations.mjs results/section4/8-product-id-example || abort "scripts/operations.mjs failed"
+  echo "[$(el)s] section 4 done"
 fi
 
-[ "${sections[*]}" = base ] && exit 0
-
-if run 3; then
-  start_job condition section3-base "" 3101
-  start_job condition section3-a1-invoices-no-auth invoices-no-auth 3102
-  start_job condition section3-a2-get-order-no-owner get-order-no-owner 3103
-  wait_jobs || abort "a section 3 condition could not be set up"
-  echo "[$(el)s] section 3 done"
+if run 5; then
+  start_job baseline
+  start_job missing_data fail-on-off off 3503
+  start_job missing_data fail-on-on on 3504
+  start_job after_flaw invoices-no-auth invoices-no-auth 3505
+  start_job after_flaw get-order-no-owner get-order-no-owner 3506
+  wait_jobs || abort "a section 5 run could not be set up"
+  echo "[$(el)s] section 5 done"
 fi
 
 node scripts/summary.mjs results || { grep -q '^RUN INVALID' results/summary.md 2>/dev/null || echo "RUN INVALID: scripts/summary.mjs failed" >> results/summary.md; exit 1; }
