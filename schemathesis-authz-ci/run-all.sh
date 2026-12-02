@@ -34,7 +34,7 @@ serve() {
   FLAWS=$flaws PORT=$port node server.mjs > "$log" 2>&1 &
   pid=$!
   for i in $(seq 1 100); do
-    curl -s -o /dev/null "http://127.0.0.1:$port/v1/products/none" && { echo "$pid"; return 0; }
+    (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && { echo "$pid"; return 0; }
     sleep 0.1
   done
   kill "$pid" 2>/dev/null
@@ -69,7 +69,13 @@ one_run() {
 
 condition() {
   mkdir -p "results/$1"
-  one_run "$here/results/work/$1" "$2" "$3" "$4" "results/$1/run"
+  one_run "$here/results/work/$1" "$2" "$3" "$4" "results/$1/run" "${@:5}"
+}
+
+base_with_requests() {
+  condition section3-base "" "$1" "" --report vcr --report-vcr-path vcr.yaml || return 1
+  cp results/work/section3-base/vcr.yaml results/section3-base/vcr.yaml || return 1
+  node scripts/requests.mjs results/section3-base
 }
 
 who_sent() {
@@ -99,7 +105,7 @@ wait_jobs() {
 }
 
 if run 3; then
-  start_job condition section3-base "" 3101 ""
+  start_job base_with_requests 3101
   start_job condition section3-a1-invoices-no-auth invoices-no-auth 3102 ""
   start_job condition section3-a2-get-order-no-owner get-order-no-owner 3103 ""
   start_job condition section3-b4-no-product-dictionary get-order-no-owner 3105 no-product-dictionary

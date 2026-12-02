@@ -49,7 +49,10 @@ app.disable('x-powered-by');
 
 app.use((req, res, next) => {
   res.on('finish', () => {
-    console.log(`${req.method} ${req.originalUrl} user=${req.user || '-'} status=${res.statusCode}`);
+    const header = req.get('authorization');
+    const match = /^Bearer (.+)$/.exec(header || '');
+    const user = (match && tokens.get(match[1])) || (header ? 'invalid' : '-');
+    console.log(`${req.method} ${req.originalUrl} user=${user} status=${res.statusCode} case=${req.get('x-schemathesis-testcaseid') || '-'}`);
   });
   next();
 });

@@ -13,3 +13,4 @@ enabled = false
 
 [generation]
 database = "none"
+max-examples = 1
