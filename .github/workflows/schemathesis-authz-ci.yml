@@ -1,0 +1,109 @@
+name: schemathesis-authz-ci
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "schemathesis-authz-ci/**"
+      - ".github/workflows/schemathesis-authz-ci.yml"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: schemathesis-authz-ci
+
+jobs:
+  section4:
+    name: "4"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.14.0
+      - run: |
+          curl -LsSf https://astral.sh/uv/0.13.9/install.sh | env UV_INSTALL_DIR="$HOME/.local/bin" UV_NO_MODIFY_PATH=1 sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: |
+          node --version
+          dpkg-query -W libatomic1 patch
+      - run: ./run-all.sh 4
+      - run: cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schemathesis-authz-ci-4
+          path: schemathesis-authz-ci/results/
+
+  section5:
+    name: "5"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.14.0
+      - run: |
+          curl -LsSf https://astral.sh/uv/0.13.9/install.sh | env UV_INSTALL_DIR="$HOME/.local/bin" UV_NO_MODIFY_PATH=1 sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: |
+          node --version
+          dpkg-query -W libatomic1 patch
+      - run: ./run-all.sh 5
+      - run: cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schemathesis-authz-ci-5
+          path: schemathesis-authz-ci/results/
+
+  report:
+    needs: [section4, section5]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.14.0
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: schemathesis-authz-ci-[45]
+          merge-multiple: true
+          path: schemathesis-authz-ci/results/
+      - id: summary
+        run: |
+          rc=0
+          node scripts/summary.mjs results || rc=$?
+          cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')
+          [ -n "$pr" ] || exit 0
+          marker='<!-- schemathesis-authz-ci -->'
+          { echo "$marker"; cat results/summary.md; } > results/comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@results/comment.md > /dev/null
+          else
+            gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file results/comment.md
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schemathesis-authz-ci-summary
+          path: schemathesis-authz-ci/results/summary.md
+      - env:
+          RC: ${{ steps.summary.outputs.rc }}
+        run: exit "${RC:-1}"
