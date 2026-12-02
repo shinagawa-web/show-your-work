@@ -29,13 +29,6 @@ const conditions3 = [
   ['section3-base', 'Base'],
   ['section3-a1-invoices-no-auth', 'A1: `GET /invoices` without authentication'],
   ['section3-a2-get-order-no-owner', 'A2: `GET /orders/{id}` without the owner check'],
-  ['section3-b4-no-product-dictionary', 'B4: A2, and no dictionary for `productId`'],
-];
-const conditions4 = [
-  ['section4-a3-cancel-no-owner', 'A3: cancel without the owner check'],
-  ['section4-a4-refund-no-owner', 'A4: refund without the owner check of the order'],
-  ['section4-b1-list-all-orders', "B1: A2, and `GET /orders` returns every user's orders"],
-  ['section4-b2-can-cancel', 'B2: A2, and `canCancel` in the order (true for the owner, false for others)'],
 ];
 const label = (list, name) => list.find(([n]) => n === name)[1];
 
@@ -76,59 +69,6 @@ if (has('section3-base')) {
   }
   out.push('');
 
-  if (!has('section3-who-sent/who-sent.json')) invalid.push('the base run with HAR and VCR reports left no who-sent.json');
-  if (has('section3-who-sent/who-sent.json')) {
-    const w = JSON.parse(read('section3-who-sent/who-sent.json'));
-    const values = (o) => Object.entries(o).map(([k, v]) => `${k.replaceAll('"', '')}: ${v}`).join(', ');
-    out.push('### Where a request sent as bob can be seen', '');
-    out.push('One more base run, with `--report har,vcr`. For each place, the lines that mention bob and the `Authorization` values recorded.', '');
-    out.push('| Place | Requests recorded | Lines mentioning bob | `Authorization` values |', '|---|--:|--:|---|');
-    out.push(`| Schemathesis output | | ${w.stdout.linesMentioningBob.length} | |`);
-    out.push(`| HAR report | ${w.har.entries} | ${w.har.entriesMentioningBob} | ${values(w.har.authorizationValues)} |`);
-    out.push(`| VCR report | ${w.vcr.interactions} | ${w.vcr.linesMentioningBob.length} | ${values(w.vcr.authorizationValues)} |`);
-    out.push(`| API server access log | | ${w.accessLog.requestsAsBob.length} | |`);
-    out.push('');
-    out.push('Requests sent as bob in the access log, and the HAR entries with the same method, path, query and status:', '');
-    out.push('| Access log line | HAR entries | Their `Authorization` values |', '|---|--:|---|');
-    for (const r of w.bobRequestsInHar) {
-      const auth = [...new Set(r.harEntriesWithSameRequestAndStatus.map((e) => e.authorization ?? '(none)'))].join(', ');
-      out.push(`| \`${r.accessLog}\` | ${r.harEntriesWithSameRequestAndStatus.length} | ${auth} |`);
-    }
-    out.push('');
-  }
-
-}
-
-const tests = (name) => {
-  const text = read(`${name}/tests.txt`);
-  return {
-    pass: Number(text.match(/^# pass (\d+)$/m)?.[1] ?? NaN),
-    fail: Number(text.match(/^# fail (\d+)$/m)?.[1] ?? NaN),
-    failed: [...text.matchAll(/^not ok \d+ - (.+)$/gm)].map((m) => m[1]),
-  };
-};
-
-if (has('section4-base')) {
-  const all = load(conditions4);
-
-  out.push('## Section 4 (job `s4`)', '');
-  out.push('### Schemathesis', '');
-  out.push('`schemathesis run` with `--checks ignored_auth,object_level_authorization`, once for each condition.', '');
-  out.push('| Condition | Exit code | ST402 reported |', '|---|--:|---|');
-  for (const [name, text] of conditions4) {
-    out.push(`| ${text} | ${all[name].exitCode} | ${all[name].codes.includes('ST402') ? 'yes' : 'no'} |`);
-  }
-  out.push('');
-
-  out.push('### Own tests', '');
-  out.push('`node --test tests/authz.test.mjs` against a new server for each condition. Each test sends requests as bob to an order alice created.', '');
-  out.push('| Condition | Passed | Failed | Failed tests |', '|---|--:|--:|---|');
-  for (const [name, text] of [['section4-base', 'Base'], ...conditions4]) {
-    const t = tests(name);
-    if (Number.isNaN(t.pass) || Number.isNaN(t.fail) || t.pass + t.fail !== 4) invalid.push(`the tests in ${name} did not all run`);
-    out.push(`| ${text} | ${t.pass} | ${t.fail} | ${t.failed.join('<br>')} |`);
-  }
-  out.push('');
 }
 
 for (const reason of invalid) out.push(`RUN INVALID: ${reason}`);

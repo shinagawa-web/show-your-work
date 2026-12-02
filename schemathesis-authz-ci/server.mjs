@@ -2,7 +2,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import express from 'express';
 
 const flaws = new Set((process.env.FLAWS || '').split(',').filter(Boolean));
-const known = ['invoices-no-auth', 'get-order-no-owner', 'cancel-no-owner', 'refund-no-owner', 'list-all-orders', 'can-cancel'];
+const known = ['invoices-no-auth', 'get-order-no-owner'];
 for (const flaw of flaws) {
   if (!known.includes(flaw)) {
     console.error(`unknown flaw: ${flaw}`);
@@ -35,10 +35,9 @@ function createOrder(owner, productId, quantity, status = 'pending') {
 
 createOrder('bob', '8e2f3a4b-5c6d-4e7f-9a0b-2c3d4e5f6a7b', 1, 'paid');
 
-function orderView(order, viewer) {
+function orderView(order) {
   const orderItems = [...items.values()].filter((i) => i.orderId === order.id).map(({ id, productId, quantity }) => ({ id, productId, quantity }));
   const view = { id: order.id, status: order.status, amount: order.amount, items: orderItems, created_at: order.created_at };
-  if (flaws.has('can-cancel')) view.canCancel = viewer === order.owner;
   return view;
 }
 
@@ -114,26 +113,25 @@ api.post('/orders', (req, res) => {
   const { productId, quantity } = body;
   if (typeof productId !== 'string' || !isPositiveInteger(quantity) || quantity > 100) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
   if (!products.has(productId)) return error(res, 422, 'unknown_product', 'The product does not exist.');
-  res.status(201).json(orderView(createOrder(req.user, productId, quantity), req.user));
+  res.status(201).json(orderView(createOrder(req.user, productId, quantity)));
 });
 
 api.get('/orders', (req, res) => {
-  const list = [...orders.values()].filter((o) => flaws.has('list-all-orders') || o.owner === req.user);
-  res.json(list.map((o) => orderView(o, req.user)));
+  res.json([...orders.values()].filter((o) => o.owner === req.user).map((o) => orderView(o)));
 });
 
 api.get('/orders/:id', (req, res) => {
   const order = ownedOrder(req, flaws.has('get-order-no-owner'));
   if (!order) return error(res, 404, 'not_found', 'The order does not exist.');
-  res.json(orderView(order, req.user));
+  res.json(orderView(order));
 });
 
 api.post('/orders/:id/cancel', (req, res) => {
-  const order = ownedOrder(req, flaws.has('cancel-no-owner'));
+  const order = ownedOrder(req);
   if (!order) return error(res, 404, 'not_found', 'The order does not exist.');
   if (order.status === 'cancelled') return error(res, 409, 'already_cancelled', 'The order is already cancelled.');
   order.status = 'cancelled';
-  res.json(orderView(order, req.user));
+  res.json(orderView(order));
 });
 
 api.get('/orders/:id/items/:itemId', (req, res) => {
@@ -150,7 +148,7 @@ api.post('/refunds', (req, res) => {
   const { orderId, amount } = body;
   if (typeof orderId !== 'string' || !Number.isInteger(amount) || amount < 1) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
   const order = orders.get(orderId);
-  if (!order || (order.owner !== req.user && !flaws.has('refund-no-owner'))) return error(res, 404, 'not_found', 'The order does not exist.');
+  if (!order || order.owner !== req.user) return error(res, 404, 'not_found', 'The order does not exist.');
   const refunded = [...refunds.values()].filter((r) => r.orderId === orderId).reduce((sum, r) => sum + r.amount, 0);
   if (refunded + amount > order.amount) return error(res, 409, 'over_refund', 'The amount exceeds what is left to refund.');
   const refund = { id: randomUUID(), orderId, amount };
