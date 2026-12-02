@@ -1,6 +1,5 @@
 [auth.wfc]
 path = "auth.json"
-user = "alice"
 peers = ["alice", "bob"]
 
 [dictionaries.products]

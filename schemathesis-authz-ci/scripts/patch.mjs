@@ -12,10 +12,6 @@ const patches = {
       },
     ],
   },
-  'no-user': {
-    file: 'schemathesis.toml',
-    edits: [{ from: lines('user = "alice"'), to: '' }],
-  },
   'no-product-dictionary': {
     file: 'schemathesis.toml',
     edits: [

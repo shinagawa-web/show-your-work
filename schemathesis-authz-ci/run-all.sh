@@ -102,7 +102,6 @@ if run 3; then
   start_job condition section3-base "" 3101 ""
   start_job condition section3-a1-invoices-no-auth invoices-no-auth 3102 ""
   start_job condition section3-a2-get-order-no-owner get-order-no-owner 3103 ""
-  start_job condition section3-b3-no-user get-order-no-owner 3104 no-user
   start_job condition section3-b4-no-product-dictionary get-order-no-owner 3105 no-product-dictionary
   start_job who_sent 3106
   wait_jobs || abort "a section 3 condition could not be set up"

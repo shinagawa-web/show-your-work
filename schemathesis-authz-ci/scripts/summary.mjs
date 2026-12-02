@@ -30,7 +30,6 @@ const conditions3 = [
   ['section3-base', 'Base'],
   ['section3-a1-invoices-no-auth', 'A1: `GET /invoices` without authentication'],
   ['section3-a2-get-order-no-owner', 'A2: `GET /orders/{id}` without the owner check'],
-  ['section3-b3-no-user', 'B3: A2, and no `user` under `[auth.wfc]`'],
   ['section3-b4-no-product-dictionary', 'B4: A2, and no dictionary for `productId`'],
 ];
 const conditions4 = [
