@@ -32,7 +32,7 @@ Locally, `.lima/vm-run.sh schemathesis-authz-ci` runs both jobs in the VM that `
 
 After the fixes, the server requires a bearer token on every operation except `GET /products/{id}`, which the definition marks with `security: []`, and lets only the owner read or change an order, its items, invoices and refunds. `FLAWS=invoices-no-auth` removes the authentication of `GET /invoices`, and `FLAWS=get-order-no-owner` the owner check of `GET /orders/{id}`. `POST /v1/login`, which is not in the definition, returns a new token for alice or bob. At start the server has two products and one order of bob. Each line of its access log has the method, the path, the user the bearer token belongs to (`-` without a token, `invalid` for a token it did not issue), the status and the `X-Schemathesis-TestCaseId` header.
 
-`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers`, gives the two product IDs to `productId` in the request body and to the path parameter of `GET /products/{id}`, sets `continue-on-failure` so a scenario keeps running after a failure, and turns off the cache and the example database.
+`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers`, gives the two product IDs to `productId` in the request body, sets `continue-on-failure` so a scenario keeps running after a failure, and turns off the cache and the example database.
 
 ## Runs
 
