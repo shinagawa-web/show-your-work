@@ -36,7 +36,7 @@ const rows = operations.map((op) => {
 writeFileSync(
   `${dir}/operations.md`,
   [
-    '# Requests by operation, run after the eight fixes',
+    '# Requests by operation, run after the six fixes',
     '',
     'Counted from the API server access log. The sender comes from the bearer token: no `Authorization` header, a token the server did not issue, or the user the token belongs to. Statuses are given as `status: requests`.',
     '',

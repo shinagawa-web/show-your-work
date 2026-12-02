@@ -70,7 +70,7 @@ st_run() {
   stop "$pid"
 }
 
-fixes=(before document-statuses refund-amount-minimum quantity-maximum refund-amount-integer method-not-allowed product-ids order-items product-id-example)
+fixes=(before document-statuses refund-amount-integer method-not-allowed product-ids order-items product-id-example)
 
 step() {
   local i=$1 name=section4/$1-${fixes[$1]}
@@ -95,14 +95,14 @@ baseline() {
 
 missing_data() {
   local name=section5/$1
-  subject "$name" 1 2 3 4 5 7 8 || return 1
+  subject "$name" 1 2 3 5 6 || return 1
   [ "$2" = on ] && fail_on "$name"
   st_run "$name" "$name" "" "$3"
 }
 
 after_flaw() {
   local name=section5/$1
-  subject "$name" 1 2 3 4 5 6 7 8 || return 1
+  subject "$name" 1 2 3 4 5 6 || return 1
   st_run "$name" "$name" "$2" "$3"
 }
 
@@ -116,9 +116,9 @@ wait_jobs() {
 }
 
 if run 4; then
-  for i in 0 1 2 3 4 5 6 7 8; do start_job step "$i"; done
+  for i in 0 1 2 3 4 5 6; do start_job step "$i"; done
   wait_jobs || abort "a section 4 run could not be set up"
-  node scripts/operations.mjs results/section4/8-product-id-example || abort "scripts/operations.mjs failed"
+  node scripts/operations.mjs results/section4/6-product-id-example || abort "scripts/operations.mjs failed"
   echo "[$(el)s] section 4 done"
 fi
 

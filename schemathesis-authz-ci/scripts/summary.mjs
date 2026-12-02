@@ -59,13 +59,11 @@ const load = (name) => {
 const steps = [
   ['0-before', 'Before the fixes'],
   ['1-document-statuses', '1. Document the 400, 401, 404, 409 and 422 responses'],
-  ['2-refund-amount-minimum', '2. `minimum: 1` on the refund amount'],
-  ['3-quantity-maximum', '3. Maximum of 100 on `quantity`, in the definition and the server'],
-  ['4-refund-amount-integer', '4. The server accepts any integer refund amount from 1'],
-  ['5-method-not-allowed', '5. 405 with `Allow` for methods the definition does not list'],
-  ['6-product-ids', '6. Product IDs for `GET /products/{id}` in `schemathesis.toml`'],
-  ['7-order-items', '7. Items with their IDs in the order'],
-  ['8-product-id-example', '8. A product ID as the example of `productId`'],
+  ['2-refund-amount-integer', '2. The server accepts any integer refund amount from 1'],
+  ['3-method-not-allowed', '3. 405 with `Allow` for methods the definition does not list'],
+  ['4-product-ids', '4. Product IDs for `GET /products/{id}` in `schemathesis.toml`'],
+  ['5-order-items', '5. Items with their IDs in the order'],
+  ['6-product-id-example', '6. A product ID as the example of `productId`'],
 ];
 
 if (has('section4')) {
@@ -92,20 +90,20 @@ if (has('section4')) {
   });
   out.push('');
 
-  out.push('### After the eight fixes', '');
+  out.push('### After the six fixes', '');
   out.push(block(after.summary.map((l) => l.trimEnd())), '');
 }
 
 const conditions5 = [
-  ['fail-on-off', 'After the fixes except 6, without `fail-on`', 0],
-  ['fail-on-on', 'After the fixes except 6, with `[warnings] fail-on = true`', 1],
+  ['fail-on-off', 'After the fixes except 4, without `fail-on`', 0],
+  ['fail-on-on', 'After the fixes except 4, with `[warnings] fail-on = true`', 1],
   ['baseline-1-record', 'Before the fixes, `--continue-on-failure --baseline-update`, no baseline file yet', 1],
   ['baseline-2-record-again', 'Before the fixes, `--continue-on-failure --baseline-update` again', ''],
   ['baseline-3-check', 'Before the fixes, `--baseline`', 0],
   ['baseline-4-invoices-no-auth', 'Before the fixes, `GET /invoices` without authentication, `--baseline`', 1],
   ['baseline-fail-on', 'Before the fixes, `--baseline` and `[warnings] fail-on = true`', 1],
-  ['invoices-no-auth', 'After the eight fixes, `GET /invoices` without authentication', 1],
-  ['get-order-no-owner', 'After the eight fixes, `GET /orders/{id}` without the owner check', 1],
+  ['invoices-no-auth', 'After the six fixes, `GET /invoices` without authentication', 1],
+  ['get-order-no-owner', 'After the six fixes, `GET /orders/{id}` without the owner check', 1],
 ];
 
 const entry = (r, code) => {
@@ -136,9 +134,9 @@ if (has('section5')) {
   }
   out.push('');
 
-  out.push('### After the eight fixes, `GET /invoices` without authentication: ST401', '');
+  out.push('### After the six fixes, `GET /invoices` without authentication: ST401', '');
   out.push(block(entry(runs['invoices-no-auth'], 'ST401')), '');
-  out.push('### After the eight fixes, `GET /orders/{id}` without the owner check: ST402', '');
+  out.push('### After the six fixes, `GET /orders/{id}` without the owner check: ST402', '');
   out.push(block(entry(runs['get-order-no-owner'], 'ST402')), '');
 }
 

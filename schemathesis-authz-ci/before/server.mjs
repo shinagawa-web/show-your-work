@@ -104,7 +104,7 @@ api.post('/orders', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { productId, quantity } = body;
-  if (typeof productId !== 'string' || !isPositiveInteger(quantity)) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
+  if (typeof productId !== 'string' || !isPositiveInteger(quantity) || quantity > 100) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
   if (!products.has(productId)) return error(res, 422, 'unknown_product', 'The product does not exist.');
   res.status(201).json(orderView(createOrder(req.user, productId, quantity)));
 });

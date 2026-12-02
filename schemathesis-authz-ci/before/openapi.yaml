@@ -215,6 +215,7 @@ components:
         quantity:
           type: integer
           minimum: 1
+          maximum: 100
     Order:
       type: object
       required:
@@ -263,6 +264,7 @@ components:
           format: uuid
         amount:
           type: integer
+          minimum: 1
     Refund:
       type: object
       required:
