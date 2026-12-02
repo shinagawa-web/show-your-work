@@ -1,6 +1,6 @@
 # schemathesis-authz-ci
 
-Schemathesis reads the OpenAPI definition of a small orders API and runs every default check against an Express server that implements it. The definition and the Schemathesis configuration stay the same in every run. The server starts with seven places where it departs from the definition, and seven fixes remove them one at a time. Further runs show which settings make a run fail in CI: `fail-on` for warnings, a baseline of known failures, and a server that lost an authentication or owner check.
+Schemathesis reads the OpenAPI definition of a small orders API and runs every default check against an Express server that implements it. The definition and the Schemathesis configuration stay the same in every run except those that check `fail-on`, which remove what tells Schemathesis an existing product ID. The server starts with seven places where it departs from the definition, and seven fixes remove them one at a time. Further runs show which settings make a run fail in CI: `fail-on` for warnings, a baseline of known failures, and a server that lost an authentication or owner check.
 
 ## Run
 
@@ -40,15 +40,18 @@ After the fixes, the server requires a bearer token on every operation except `G
 |---|---|---|---|
 | `section4/0-before` | Before the fixes | | |
 | `section4/<n>-<fix>` | Patches 1 to n | | |
-| `section5/fail-on-off` | All seven patches | | Without the `[[operations]]` entry that gives the product IDs to `GET /products/{id}` |
-| `section5/fail-on-on` | All seven patches | | Without that entry, and `[warnings] fail-on = true` |
+| `section5/fail-on-off` | All seven patches, without the product IDs | | |
+| `section5/fail-on-on` | All seven patches, without the product IDs | | `[warnings] fail-on = true` |
 | `section5/baseline-1-record` | Before the fixes | | `--baseline baseline.json --continue-on-failure --baseline-update`, no baseline file yet |
 | `section5/baseline-2-record-again` | The same copy | | The same options again |
 | `section5/baseline-3-check` | The same copy | | `--baseline baseline.json` |
 | `section5/baseline-4-invoices-no-auth` | The same copy | `invoices-no-auth` | `--baseline baseline.json` |
-| `section5/baseline-fail-on` | Before the fixes, with `baseline.json` after the second recording | | `--baseline baseline.json` and `[warnings] fail-on = true` |
+| `section5/baseline-fail-on-record-<n>` | Before the fixes, without the product IDs | | `--baseline baseline.json --continue-on-failure --baseline-update`, repeated on one copy until a recording records 0, at most five times |
+| `section5/baseline-fail-on` | The same copy, with `baseline.json` after the last recording | | `--baseline baseline.json` and `[warnings] fail-on = true` |
 | `section5/invoices-no-auth` | All seven patches | `invoices-no-auth` | |
 | `section5/get-order-no-owner` | All seven patches | `get-order-no-owner` | |
+
+Without the product IDs means that the copy has no `example` on `productId` of `OrderInput` in `openapi.yaml` (the examples of the responses keep theirs), and no `[dictionaries.products]` or `[parameters]` in `schemathesis.toml`. `run-all.sh` checks that none of the three is left and stops otherwise.
 
 ## Outputs
 
@@ -58,7 +61,7 @@ Under `results/`:
 |---|---|
 | `<run>/run.txt` | Schemathesis output, ending with its exit code |
 | `<run>/run-access.log` | Access log of the server during the run |
-| `section5/baseline-1-record/baseline.json`, `section5/baseline-2-record-again/baseline.json` | The baseline file after each recording |
+| `section5/baseline-1-record/baseline.json`, `section5/baseline-2-record-again/baseline.json`, `section5/baseline-fail-on-record-<n>/baseline.json` | The baseline file after each recording |
 | `section4/7-amount-number/operations.md` | Requests of the run after the seven fixes by operation: 2xx to alice, and the requests without credentials, with invalid credentials and sent as bob, with their statuses |
 | `summary.md` | The tables of the summary |
 

@@ -213,17 +213,23 @@ if (has('section4')) {
   out.push(block(after.summary.map((l) => l.trimEnd())), '');
 }
 
+const REMOVED = 'product ID example and dictionary removed';
+const records = has('section5')
+  ? readdirSync(`${dir}/section5`).filter((d) => /^baseline-fail-on-record-\d+$/.test(d)).map((d) => Number(d.split('-').at(-1))).sort((a, b) => a - b)
+  : [];
 const conditions5 = [
-  ['fail-on-off', 'After the seven fixes, without the product IDs for `GET /products/{id}`, without `fail-on`', 0],
-  ['fail-on-on', 'After the seven fixes, without the product IDs for `GET /products/{id}`, with `[warnings] fail-on = true`', 1],
+  ['fail-on-off', `After the seven fixes, ${REMOVED}, without \`fail-on\``, 0],
+  ['fail-on-on', `After the seven fixes, ${REMOVED}, with \`[warnings] fail-on = true\``, 1],
   ['baseline-1-record', 'Before the fixes, `--continue-on-failure --baseline-update`, no baseline file yet', 1],
   ['baseline-2-record-again', 'Before the fixes, `--continue-on-failure --baseline-update` again', ''],
   ['baseline-3-check', 'Before the fixes, `--baseline`', 0],
   ['baseline-4-invoices-no-auth', 'Before the fixes, `GET /invoices` without authentication, `--baseline`', 1],
-  ['baseline-fail-on', 'Before the fixes, `--baseline` and `[warnings] fail-on = true`', 1],
+  ...records.map((n) => [`baseline-fail-on-record-${n}`, `Before the fixes, ${REMOVED}, \`--continue-on-failure --baseline-update\`, recording ${n}`, n === 1 ? 1 : '']),
+  ['baseline-fail-on', `Before the fixes, ${REMOVED}, \`--baseline\` and \`[warnings] fail-on = true\``, 1],
   ['invoices-no-auth', 'After the seven fixes, `GET /invoices` without authentication', 1],
   ['get-order-no-owner', 'After the seven fixes, `GET /orders/{id}` without the owner check', 1],
 ];
+const removedRuns = ['fail-on-off', 'fail-on-on', ...records.map((n) => `baseline-fail-on-record-${n}`), 'baseline-fail-on'];
 
 const entry = (r, code) => {
   const lines = r.failures;
@@ -243,15 +249,22 @@ if (has('section5')) {
 
   out.push('## Section 5 (job `5`)', '');
   out.push(
-    'Each row is one `schemathesis run` with every default check. The predicted exit code was written before the run; the failure codes are those in the FAILURES section of its output, the warnings those in its WARNINGS section, and Recorded is the `Recorded:` line of its Baseline summary. The four baseline rows run in order on one copy of the code before the fixes and share its `baseline.json`; the `fail-on` row with `--baseline` uses that file after the second recording.',
+    `Each row is one \`schemathesis run\` with every default check. The predicted exit code was written before the run; the failure codes are those in the FAILURES section of its output, the warnings those in its WARNINGS section, and Recorded is the \`Recorded:\` line of its Baseline summary. The four baseline rows without \`fail-on\` run in order on one copy of the code before the fixes and share its \`baseline.json\`. In the rows marked ${REMOVED}, the copy has no \`example\` on \`productId\` of \`OrderInput\` in \`openapi.yaml\`, and no \`[dictionaries.products]\` or \`[parameters]\` in \`schemathesis.toml\`. The recordings with them run on their own copy until one records 0 (the second was predicted to), and the \`fail-on\` row then uses that \`baseline.json\`.`,
     '',
   );
   out.push('| Condition | Predicted exit code | Exit code | Failure codes | Warnings | Recorded |', '|---|--:|--:|---|---|--:|');
   for (const [name, label, predicted] of conditions5) {
     const r = runs[name];
-    out.push(`| ${label} | ${predicted} | ${r.exitCode} | ${r.codes.join(', ')} | ${list(r.warned)} | ${name.startsWith('baseline-') && name !== 'baseline-fail-on' ? r.recorded : ''} |`);
+    out.push(`| ${label} | ${predicted} | ${r.exitCode} | ${r.codes.join(', ')} | ${list(r.warned)} | ${r.recorded} |`);
   }
   out.push('');
+
+  out.push(`### Runs with the ${REMOVED}: WARNINGS and SUMMARY`, '');
+  for (const name of removedRuns) {
+    const [, label] = conditions5.find(([n]) => n === name);
+    out.push(`#### ${label}`, '');
+    out.push(block([...runs[name].warnings, ...runs[name].summary, `exit code: ${runs[name].exitCode}`].map((l) => l.trimEnd())), '');
+  }
 
   out.push('### After the seven fixes, `GET /invoices` without authentication: ST401', '');
   out.push(block(entry(runs['invoices-no-auth'], 'ST401')), '');
@@ -263,17 +276,29 @@ if (has('section5')) {
   statefulBlocks(conditions5.map(([name, label]) => [label, runs[name]]));
 }
 
-const definition = readFileSync(new URL('../before/openapi.yaml', import.meta.url));
+const definition = readFileSync(new URL('../before/openapi.yaml', import.meta.url), 'utf8');
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+const withoutExample = (() => {
+  const lines = definition.split('\n');
+  const from = lines.indexOf('    OrderInput:');
+  const at = lines.findIndex((l, i) => i > from && /^ +example: /.test(l));
+  const end = lines.findIndex((l, i) => i > from && /^    [^ ]/.test(l));
+  return from < 0 || at < 0 || (end >= 0 && at > end) ? null : lines.filter((_, i) => i !== at).join('\n');
+})();
+const compare = (data) => {
+  if (sha256(data) === sha256(definition)) return 'yes';
+  if (withoutExample !== null && sha256(data) === sha256(withoutExample)) return 'no (product ID example removed)';
+  return 'no';
+};
 const copies = ['section4', 'section5']
   .filter((s) => has(`work/${s}`))
   .flatMap((s) => readdirSync(`${dir}/work/${s}`).sort().map((d) => `${s}/${d}`))
   .filter((d) => has(`work/${d}/openapi.yaml`));
 if (copies.length) {
   out.push('## Definition used by each run', '');
-  out.push('Whether the sha256 of `openapi.yaml` in the copy each run used is the same as that of `before/openapi.yaml`. The four baseline runs share the copy `section5/baseline`.', '');
+  out.push('Whether the sha256 of `openapi.yaml` in the copy each run used is the same as that of `before/openapi.yaml`. Where it differs, whether it is the same as `before/openapi.yaml` with only the `example` of `productId` in `OrderInput` removed. The four baseline runs without `fail-on` share the copy `section5/baseline`, and the recordings and the check with `fail-on` share `section5/baseline-fail-on`.', '');
   out.push('| Copy | Same as `before/openapi.yaml` |', '|---|---|');
-  for (const d of copies) out.push(`| \`${d}\` | ${sha256(readFileSync(`${dir}/work/${d}/openapi.yaml`)) === sha256(definition) ? 'yes' : 'no'} |`);
+  for (const d of copies) out.push(`| \`${d}\` | ${compare(readFileSync(`${dir}/work/${d}/openapi.yaml`, 'utf8'))} |`);
   out.push('');
 }
 
