@@ -98,16 +98,6 @@ const result = (name) => {
   };
 };
 
-const access = (name) =>
-  readFileSync(`${dir}/${name}/run-access.log`, 'utf8').split('\n')
-    .map((line) => line.match(/^(\S+) (\S+) user=(\S+) status=(\d+) case=(\S+)$/)).filter(Boolean)
-    .map(([, method, path, user, status]) => ({ method, path: path.split('?')[0], user, status: Number(status) }));
-const requestsTo = (log, operation) => {
-  const [method, path] = operation.split(' ');
-  const pattern = new RegExp(`^/v1${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
-  return log.filter((r) => r.method === method && pattern.test(r.path));
-};
-
 const block = (lines) => ['```text', ...lines, '```'].join('\n');
 const list = (items) => items.map((i) => `\`${i}\``).join('<br>');
 const uniq = (items) => [...new Set(items)];
@@ -185,11 +175,6 @@ if (has('section4')) {
     out.push(`| ${leak} | ${predicted} | ${codesOn(before, ops, false)} | ${codesOn(before, ops, true)} |`);
   }
   out.push('');
-
-  const items = requestsTo(access('section4/0-before'), 'GET /orders/{id}/items/{itemId}');
-  out.push('Requests to `GET /orders/{id}/items/{itemId}` in the API server access log of the run before the fixes:', '');
-  out.push('| Sender | 2xx |', '|---|--:|');
-  out.push(`| alice | ${items.filter((r) => r.user === 'alice' && r.status >= 200 && r.status < 300).length} |`, '');
 
   out.push('The operation and failure code lines of the FAILURES section, as printed:', '');
   out.push(block(before.failures.filter((l) => HEADING.test(l) || /^- ST\d+ /.test(l))), '');
