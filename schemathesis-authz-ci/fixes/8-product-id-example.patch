@@ -1,0 +1,10 @@
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -256,6 +256,7 @@
+         productId:
+           type: string
+           format: uuid
++          example: 7f1d2c3b-4a59-4e6f-8a7b-1c2d3e4f5a6b
+         quantity:
+           type: integer
+           minimum: 1

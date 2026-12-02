@@ -1,0 +1,39 @@
+--- a/server.mjs
++++ b/server.mjs
+@@ -43,6 +43,11 @@
+ const error = (res, status, code, message) => res.status(status).json({ code, message });
+ const isPositiveInteger = (v) => Number.isSafeInteger(v) && v >= 1;
+ 
++const methodNotAllowed = (allow) => (req, res) => {
++  res.set('Allow', allow);
++  error(res, 405, 'method_not_allowed', 'The method is not allowed on this path.');
++};
++
+ const app = express();
+ app.disable('x-powered-by');
+ 
+@@ -82,6 +87,7 @@
+   if (!product) return error(res, 404, 'not_found', 'The product does not exist.');
+   res.json(product);
+ });
++api.all('/products/:id', methodNotAllowed('GET'));
+ 
+ if (flaws.has('invoices-no-auth')) {
+   api.get('/invoices', (req, res) => {
+@@ -157,6 +163,16 @@
+   res.json([...invoices.values()].filter((i) => i.orderId === orderId));
+ });
+ 
++const allowed = {
++  '/orders': 'GET, POST',
++  '/orders/:id': 'GET',
++  '/orders/:id/cancel': 'POST',
++  '/orders/:id/items/:itemId': 'GET',
++  '/refunds': 'POST',
++  '/invoices': 'GET',
++};
++for (const [path, allow] of Object.entries(allowed)) api.all(path, methodNotAllowed(allow));
++
+ app.use((req, res) => error(res, 404, 'not_found', 'No such route.'));
+ 
+ app.use((err, req, res, next) => {

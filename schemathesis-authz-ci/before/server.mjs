@@ -36,18 +36,12 @@ function createOrder(owner, productId, quantity, status = 'pending') {
 createOrder('bob', '8e2f3a4b-5c6d-4e7f-9a0b-2c3d4e5f6a7b', 1, 'paid');
 
 function orderView(order) {
-  const orderItems = [...items.values()].filter((i) => i.orderId === order.id).map(({ id, productId, quantity }) => ({ id, productId, quantity }));
-  const view = { id: order.id, status: order.status, amount: order.amount, items: orderItems, created_at: order.created_at };
+  const view = { id: order.id, status: order.status, amount: order.amount, created_at: order.created_at };
   return view;
 }
 
 const error = (res, status, code, message) => res.status(status).json({ code, message });
 const isPositiveInteger = (v) => Number.isSafeInteger(v) && v >= 1;
-
-const methodNotAllowed = (allow) => (req, res) => {
-  res.set('Allow', allow);
-  error(res, 405, 'method_not_allowed', 'The method is not allowed on this path.');
-};
 
 const app = express();
 app.disable('x-powered-by');
@@ -88,7 +82,6 @@ api.get('/products/:id', (req, res) => {
   if (!product) return error(res, 404, 'not_found', 'The product does not exist.');
   res.json(product);
 });
-api.all('/products/:id', methodNotAllowed('GET'));
 
 if (flaws.has('invoices-no-auth')) {
   api.get('/invoices', (req, res) => {
@@ -111,7 +104,7 @@ api.post('/orders', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { productId, quantity } = body;
-  if (typeof productId !== 'string' || !isPositiveInteger(quantity) || quantity > 100) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
+  if (typeof productId !== 'string' || !isPositiveInteger(quantity)) return error(res, 400, 'invalid_request', 'productId and quantity are required.');
   if (!products.has(productId)) return error(res, 422, 'unknown_product', 'The product does not exist.');
   res.status(201).json(orderView(createOrder(req.user, productId, quantity)));
 });
@@ -146,7 +139,7 @@ api.post('/refunds', (req, res) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');
   const { orderId, amount } = body;
-  if (typeof orderId !== 'string' || !Number.isInteger(amount) || amount < 1) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
+  if (typeof orderId !== 'string' || !isPositiveInteger(amount)) return error(res, 400, 'invalid_request', 'orderId and amount are required.');
   const order = orders.get(orderId);
   if (!order || order.owner !== req.user) return error(res, 404, 'not_found', 'The order does not exist.');
   const refunded = [...refunds.values()].filter((r) => r.orderId === orderId).reduce((sum, r) => sum + r.amount, 0);
@@ -163,16 +156,6 @@ api.get('/invoices', (req, res) => {
   if (!order || order.owner !== req.user) return error(res, 404, 'not_found', 'The order does not exist.');
   res.json([...invoices.values()].filter((i) => i.orderId === orderId));
 });
-
-const allowed = {
-  '/orders': 'GET, POST',
-  '/orders/:id': 'GET',
-  '/orders/:id/cancel': 'POST',
-  '/orders/:id/items/:itemId': 'GET',
-  '/refunds': 'POST',
-  '/invoices': 'GET',
-};
-for (const [path, allow] of Object.entries(allowed)) api.all(path, methodNotAllowed(allow));
 
 app.use((req, res) => error(res, 404, 'not_found', 'No such route.'));
 

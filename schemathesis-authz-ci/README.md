@@ -15,6 +15,8 @@ Each job writes its part of `results/summary.md` to its job summary and uploads 
 
 ## Conditions
 
+`before/` holds the definition, the server and the Schemathesis configuration before the fixes. `fixes/` holds the eight fixes as patches, numbered in the order they are applied. Every run copies `before/` and `auth.json` into a new directory under `results/work/` and applies the patches with `patch -p1`.
+
 `FLAWS` in `run-all.sh` turns on the changes in `server.mjs`.
 
 | Condition | What changes from the base |

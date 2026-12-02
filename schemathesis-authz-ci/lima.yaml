@@ -21,6 +21,6 @@ provision:
       #!/bin/bash
       set -eux
       apt-get update
-      apt-get install -y curl xz-utils
+      apt-get install -y curl xz-utils patch
       curl -fsSL https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.xz | tar -xJ -C /usr/local --strip-components=1
       curl -LsSf https://astral.sh/uv/0.13.9/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh

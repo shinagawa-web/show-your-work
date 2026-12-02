@@ -1,0 +1,10 @@
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -303,6 +303,7 @@
+           format: uuid
+         amount:
+           type: integer
++          minimum: 1
+     Refund:
+       type: object
+       required:

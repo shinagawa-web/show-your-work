@@ -1,0 +1,13 @@
+--- a/schemathesis.toml
++++ b/schemathesis.toml
+@@ -10,6 +10,10 @@
+ [parameters]
+ "body.productId" = { dictionary = "products" }
+ 
++[[operations]]
++include-operation-id = "getProduct"
++parameters = { "path.id" = { dictionary = "products" } }
++
+ [cache]
+ enabled = false
+ 

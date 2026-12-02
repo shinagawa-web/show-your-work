@@ -33,8 +33,8 @@ fi
 echo "[$(el)s] $(cat results/schemathesis-version.txt)"
 
 serve() {
-  local flaws=$1 port=$2 log=$3 pid i
-  FLAWS=$flaws PORT=$port node server.mjs > "$log" 2>&1 &
+  local flaws=$1 port=$2 log=$3 server=$4 pid i
+  FLAWS=$flaws PORT=$port node "$server" > "$log" 2>&1 &
   pid=$!
   for i in $(seq 1 100); do
     (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && { echo "$pid"; return 0; }
@@ -50,16 +50,18 @@ stop() {
 }
 
 workdir() {
+  local fix
   rm -rf "$1"
   mkdir -p "$1"
-  cp openapi.yaml auth.json schemathesis.toml "$1/"
+  cp before/* auth.json "$1/"
+  for fix in fixes/*.patch; do patch -s -p1 -d "$1" < "$fix" || return 1; done
 }
 
 one_run() {
   local work=$1 flaws=$2 port=$3 out=$4 pid rc
   shift 4
   workdir "$work" || return 1
-  pid=$(serve "$flaws" "$port" "$out-access.log") || { echo "server did not start" > "$out.txt"; return 1; }
+  pid=$(serve "$flaws" "$port" "$out-access.log" "$work/server.mjs") || { echo "server did not start" > "$out.txt"; return 1; }
   (cd "$work" && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1" \
     --checks ignored_auth,object_level_authorization "$@") > "$out.txt" 2>&1
   rc=$?
@@ -76,7 +78,7 @@ base_all_checks() {
   local port=$1 out=results/section3-base pid rc
   mkdir -p "$out"
   workdir "$here/results/work/section3-base-all-checks" || return 1
-  pid=$(serve "" "$port" "$out/all-checks-access.log") || { echo "server did not start" > "$out/all-checks.txt"; return 1; }
+  pid=$(serve "" "$port" "$out/all-checks-access.log" "$here/results/work/section3-base-all-checks/server.mjs") || { echo "server did not start" > "$out/all-checks.txt"; return 1; }
   (cd results/work/section3-base-all-checks && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1") > "$out/all-checks.txt" 2>&1
   rc=$?
   echo "exit code: $rc" >> "$out/all-checks.txt"

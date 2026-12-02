@@ -1,0 +1,106 @@
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -28,8 +28,12 @@
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/Order'
++        '400':
++          $ref: '#/components/responses/BadRequest'
+         '401':
+           $ref: '#/components/responses/Unauthorized'
++        '422':
++          $ref: '#/components/responses/UnknownProduct'
+     get:
+       summary: List orders
+       operationId: listOrders
+@@ -62,6 +66,8 @@
+                 status: paid
+                 amount: 1200
+                 created_at: '2026-11-01T09:30:00Z'
++        '401':
++          $ref: '#/components/responses/Unauthorized'
+         '404':
+           $ref: '#/components/responses/NotFound'
+   /orders/{id}/cancel:
+@@ -77,8 +83,12 @@
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/Order'
++        '401':
++          $ref: '#/components/responses/Unauthorized'
+         '404':
+           $ref: '#/components/responses/NotFound'
++        '409':
++          $ref: '#/components/responses/Conflict'
+   /orders/{id}/items/{itemId}:
+     parameters:
+       - $ref: '#/components/parameters/OrderId'
+@@ -98,6 +108,8 @@
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/OrderItem'
++        '401':
++          $ref: '#/components/responses/Unauthorized'
+         '404':
+           $ref: '#/components/responses/NotFound'
+   /refunds:
+@@ -121,8 +133,14 @@
+                 id: 5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a
+                 orderId: 3f6c2a1e-8b4d-4c3a-9e2f-1a2b3c4d5e6f
+                 amount: 1200
++        '400':
++          $ref: '#/components/responses/BadRequest'
+         '401':
+           $ref: '#/components/responses/Unauthorized'
++        '404':
++          $ref: '#/components/responses/NotFound'
++        '409':
++          $ref: '#/components/responses/Conflict'
+   /invoices:
+     get:
+       summary: List invoices of an order
+@@ -143,8 +161,12 @@
+                 type: array
+                 items:
+                   $ref: '#/components/schemas/Invoice'
++        '400':
++          $ref: '#/components/responses/BadRequest'
+         '401':
+           $ref: '#/components/responses/Unauthorized'
++        '404':
++          $ref: '#/components/responses/NotFound'
+   /products/{id}:
+     get:
+       summary: Get a product
+@@ -180,6 +202,12 @@
+         type: string
+         format: uuid
+   responses:
++    BadRequest:
++      description: The request is malformed or misses a required value.
++      content:
++        application/json:
++          schema:
++            $ref: '#/components/schemas/Error'
+     Unauthorized:
+       description: The bearer token is missing or invalid.
+       content:
+@@ -192,6 +220,18 @@
+         application/json:
+           schema:
+             $ref: '#/components/schemas/Error'
++    Conflict:
++      description: The request conflicts with the state of the order.
++      content:
++        application/json:
++          schema:
++            $ref: '#/components/schemas/Error'
++    UnknownProduct:
++      description: The product does not exist.
++      content:
++        application/json:
++          schema:
++            $ref: '#/components/schemas/Error'
+   schemas:
+     Error:
+       type: object
