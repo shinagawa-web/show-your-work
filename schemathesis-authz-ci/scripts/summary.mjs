@@ -121,6 +121,9 @@ const load = (name) => {
 };
 
 const statefulBlocks = (entries) => {
+  if (!entries.some(([, r]) => r.cases.some((c) => c.heading === STATEFUL))) return;
+  out.push('### Failures in Stateful tests', '');
+  out.push('The test case, failure code, response status and request lines of each failure under `Stateful tests`, as printed, with the operation of the last request:', '');
   for (const [label, r] of entries) {
     const cases = r.cases.filter((c) => c.heading === STATEFUL);
     if (!cases.length) continue;
@@ -205,8 +208,6 @@ if (has('section4')) {
   });
   out.push('');
 
-  out.push('### Failures in Stateful tests', '');
-  out.push('The test case, failure code, response status and request lines of each failure under `Stateful tests`, as printed, with the operation of the last request:', '');
   statefulBlocks(runs.map((r, i) => [steps[i][1], r]));
 
   out.push('### After the seven fixes', '');
@@ -271,8 +272,6 @@ if (has('section5')) {
   out.push('### After the seven fixes, `GET /orders/{id}` without the owner check: ST402', '');
   out.push(block(entry(runs['get-order-no-owner'], 'ST402')), '');
 
-  out.push('### Failures in Stateful tests', '');
-  out.push('The test case, failure code, response status and request lines of each failure under `Stateful tests`, as printed, with the operation of the last request:', '');
   statefulBlocks(conditions5.map(([name, label]) => [label, runs[name]]));
 }
 
