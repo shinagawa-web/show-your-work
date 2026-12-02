@@ -1,3 +1,5 @@
+continue-on-failure = true
+
 [auth.wfc]
 path = "auth.json"
 peers = ["alice", "bob"]

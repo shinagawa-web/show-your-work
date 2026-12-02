@@ -24,7 +24,7 @@ Each job writes its part of `results/summary.md` to its job summary and uploads 
 
 The base server requires a bearer token on every operation except `GET /products/{id}`, which the definition marks with `security: []`, and lets only the owner read or change an order, its items, invoices and refunds. `POST /v1/login`, which is not in the definition, returns a new token for alice or bob. At start the server has two products and one order of bob. Each line of its access log has the method, the path, the user the bearer token belongs to (`-` without a token, `invalid` for a token it did not issue), the status and the `X-Schemathesis-TestCaseId` header.
 
-`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers` and sets no `user`, so each operation starts as alice, the first entry of `auth.json`. It also gives `productId` the two product IDs, and turns off the cache and the example database. Every run starts a new server and copies the files into a new directory under `results/work/`.
+`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers` and sets no `user`, so each operation starts as alice, the first entry of `auth.json`. It also gives `productId` the two product IDs, sets `continue-on-failure` so a scenario keeps running after a failure, and turns off the cache and the example database. Every run starts a new server and copies the files into a new directory under `results/work/`.
 
 ## Outputs
 
