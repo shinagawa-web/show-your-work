@@ -91,7 +91,6 @@ const result = (name) => {
     found: [...new Set(found)],
     warned: [...new Set(warned)],
     codes: [...new Set(cases.flatMap((c) => c.codes))],
-    recorded: text.match(/^ {2}Recorded: (\d+)$/m)?.[1] ?? '',
     failures,
     warnings,
     summary: between(text, /^=+ SUMMARY =+$/, /^exit code: /),
@@ -200,10 +199,6 @@ if (has('section4')) {
 }
 
 const conditions5 = [
-  ['baseline-1-record', 'Before the fixes, `--continue-on-failure --baseline-update`, no baseline file yet', 1],
-  ['baseline-2-record-again', 'Before the fixes, `--continue-on-failure --baseline-update` again', ''],
-  ['baseline-3-check', 'Before the fixes, `--baseline`', 0],
-  ['baseline-4-invoices-no-auth', 'Before the fixes, `GET /invoices` without authentication, `--baseline`', 1],
   ['invoices-no-auth', 'After the seven fixes, `GET /invoices` without authentication', 1],
   ['get-order-no-owner', 'After the seven fixes, `GET /orders/{id}` without the owner check', 1],
 ];
@@ -226,13 +221,13 @@ if (has('section5')) {
 
   out.push('## Section 5 (job `5`)', '');
   out.push(
-    'Each row is one `schemathesis run` with every default check. The predicted exit code was written before the run; the failure codes are those in the FAILURES section of its output, and Recorded is the `Recorded:` line of its Baseline summary. The four baseline rows run in order on one copy of the code before the fixes and share its `baseline.json`.',
+    'Each row is one `schemathesis run` with every default check. The predicted exit code was written before the run; the failure codes are those in the FAILURES section of its output.',
     '',
   );
-  out.push('| Condition | Predicted exit code | Exit code | Failure codes | Recorded |', '|---|--:|--:|---|--:|');
+  out.push('| Condition | Predicted exit code | Exit code | Failure codes |', '|---|--:|--:|---|');
   for (const [name, label, predicted] of conditions5) {
     const r = runs[name];
-    out.push(`| ${label} | ${predicted} | ${r.exitCode} | ${r.codes.join(', ')} | ${r.recorded} |`);
+    out.push(`| ${label} | ${predicted} | ${r.exitCode} | ${r.codes.join(', ')} |`);
   }
   out.push('');
 
@@ -252,7 +247,7 @@ const copies = ['section4', 'section5']
   .filter((d) => has(`work/${d}/openapi.yaml`));
 if (copies.length) {
   out.push('## Definition used by each run', '');
-  out.push('Whether the sha256 of `openapi.yaml` in the copy each run used is the same as that of `before/openapi.yaml`. The four baseline runs share the copy `section5/baseline`.', '');
+  out.push('Whether the sha256 of `openapi.yaml` in the copy each run used is the same as that of `before/openapi.yaml`.', '');
   out.push('| Copy | Same as `before/openapi.yaml` |', '|---|---|');
   for (const d of copies) out.push(`| \`${d}\` | ${sha256(readFileSync(`${dir}/work/${d}/openapi.yaml`)) === sha256(definition) ? 'yes' : 'no'} |`);
   out.push('');

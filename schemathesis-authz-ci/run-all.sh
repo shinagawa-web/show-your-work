@@ -74,17 +74,6 @@ step() {
   st_run "$name" "$name" "" $((3400 + i))
 }
 
-baseline() {
-  local work=section5/baseline
-  subject "$work" || return 1
-  st_run section5/baseline-1-record "$work" "" 3501 --baseline baseline.json --continue-on-failure --baseline-update || return 1
-  cp "results/work/$work/baseline.json" results/section5/baseline-1-record/ || return 1
-  st_run section5/baseline-2-record-again "$work" "" 3501 --baseline baseline.json --continue-on-failure --baseline-update || return 1
-  cp "results/work/$work/baseline.json" results/section5/baseline-2-record-again/ || return 1
-  st_run section5/baseline-3-check "$work" "" 3501 --baseline baseline.json || return 1
-  st_run section5/baseline-4-invoices-no-auth "$work" invoices-no-auth 3501 --baseline baseline.json
-}
-
 after_flaw() {
   local name=section5/$1
   subject "$name" 1 2 3 4 5 6 7 || return 1
@@ -108,7 +97,6 @@ if run 4; then
 fi
 
 if run 5; then
-  start_job baseline
   start_job after_flaw invoices-no-auth invoices-no-auth 3505
   start_job after_flaw get-order-no-owner get-order-no-owner 3506
   wait_jobs || abort "a section 5 run could not be set up"
