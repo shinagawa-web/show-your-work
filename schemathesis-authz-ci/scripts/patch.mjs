@@ -16,14 +16,7 @@ const patches = {
     file: 'schemathesis.toml',
     edits: [
       {
-        from: lines(
-          '[dictionaries.products]',
-          'values = ["7f1d2c3b-4a59-4e6f-8a7b-1c2d3e4f5a6b", "8e2f3a4b-5c6d-4e7f-9a0b-2c3d4e5f6a7b"]',
-          '',
-          '[parameters]',
-          '"body.productId" = { dictionary = "products" }',
-          '',
-        ),
+        from: lines('[parameters]', '"body.productId" = { dictionary = "products" }', ''),
         to: '',
       },
     ],
