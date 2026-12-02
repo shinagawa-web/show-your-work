@@ -110,11 +110,14 @@ if (has('section3-base')) {
 
   out.push('### Repeated runs', '');
   out.push('Each condition runs the number of times below, each with a new server, a new working directory and the seed Schemathesis picks.', '');
-  out.push('| Condition | Runs | Exit code 0 | Exit code 1 | Runs that reported ST401 | Runs that reported ST402 |', '|---|--:|--:|--:|--:|--:|');
+  out.push(
+    '| Condition | Runs | Exit code 0 | Exit code 1 | Runs that reported ST401 | Runs that reported ST402 | Runs that sent `GET /orders/{id}` as bob at least once |',
+    '|---|--:|--:|--:|--:|--:|--:|',
+  );
   for (const [name, text] of conditions3) {
     const rs = all[name];
     const n = (f) => rs.filter(f).length;
-    out.push(`| ${text} | ${rs.length} | ${n((r) => r.exitCode === 0)} | ${n((r) => r.exitCode === 1)} | ${n((r) => r.codes.includes('ST401'))} | ${n((r) => r.codes.includes('ST402'))} |`);
+    out.push(`| ${text} | ${rs.length} | ${n((r) => r.exitCode === 0)} | ${n((r) => r.exitCode === 1)} | ${n((r) => r.codes.includes('ST401'))} | ${n((r) => r.codes.includes('ST402'))} | ${n((r) => r.bobOrderReads > 0)} |`);
   }
   out.push('');
 }
