@@ -5,7 +5,7 @@ here=$(pwd)
 start=$(date +%s.%N)
 el() { awk -v a="$(date +%s.%N)" -v b="$start" 'BEGIN{printf "%.1f", a-b}'; }
 export NO_COLOR=1
-repeats=10
+repeats=20
 schemathesis=(uvx --python 3.12 --from schemathesis==4.34.4 schemathesis)
 
 sections=("$@")
@@ -27,7 +27,7 @@ if [ ${#sections[@]} -eq 0 ] || [ ! -d node_modules ]; then
   npm ci --no-audit --no-fund > results/npm-ci.log 2>&1 || { tail -30 results/npm-ci.log; abort "npm ci failed"; }
   echo "[$(el)s] npm ci done"
 fi
-"${schemathesis[@]}" --version > results/schemathesis-version.txt 2>&1 || { cat results/schemathesis-version.txt; abort "schemathesis could not be installed"; }
+"${schemathesis[@]}" --version > results/schemathesis-version.txt 2> results/schemathesis-install.log || { cat results/schemathesis-install.log; abort "schemathesis could not be installed"; }
 echo "[$(el)s] $(cat results/schemathesis-version.txt)"
 
 serve() {
@@ -56,28 +56,38 @@ workdir() {
   for patch in "$@"; do node scripts/patch.mjs "$d" "$patch" || return 1; done
 }
 
+one_run() {
+  local work=$1 flaws=$2 port=$3 patches=$4 out=$5 pid rc
+  shift 5
+  workdir "$work" $patches || { echo "patch failed" > "$out.txt"; return 1; }
+  pid=$(serve "$flaws" "$port" "$out-access.log") || { echo "server did not start" > "$out.txt"; return 1; }
+  (cd "$work" && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1" \
+    --checks ignored_auth,object_level_authorization "$@") > "$out.txt" 2>&1
+  rc=$?
+  echo "exit code: $rc" >> "$out.txt"
+  stop "$pid"
+}
+
 condition() {
-  local name=$1 flaws=$2 port=$3 patches=$4 out=results/$1 i w pid rc extra
-  mkdir -p "$out"
+  local name=$1 flaws=$2 port=$3 patches=$4 i
+  mkdir -p "results/$name"
   for i in $(seq 1 "$repeats"); do
-    w=$here/results/work/$name-$i
-    workdir "$w" $patches || { echo "patch failed" > "$out/run-$i.txt"; return 1; }
-    pid=$(serve "$flaws" "$port" "$out/access-$i.log") || { echo "server did not start" > "$out/run-$i.txt"; return 1; }
-    extra=()
-    [ "$i" -eq 1 ] && extra=(--report har,vcr --report-dir "$here/$out/report")
-    (cd "$w" && "${schemathesis[@]}" run openapi.yaml --url "http://127.0.0.1:$port/v1" \
-      --checks ignored_auth,object_level_authorization "${extra[@]}") > "$out/run-$i.txt" 2>&1
-    rc=$?
-    echo "exit code: $rc" >> "$out/run-$i.txt"
-    stop "$pid"
+    one_run "$here/results/work/$name-$i" "$flaws" "$port" "$patches" "results/$name/run-$i" || return 1
   done
+}
+
+who_sent() {
+  local out=results/section3-who-sent
+  mkdir -p "$out"
+  one_run "$here/results/work/section3-who-sent" "" "$1" "" "$out/run" --report har,vcr --report-dir "$here/$out/report" || return 1
+  node scripts/who-sent.mjs "$out" > "$out/who-sent.json"
 }
 
 own_tests() {
   local name=$1 flaws=$2 port=$3 out=results/$1 pid rc
   mkdir -p "$out"
   pid=$(serve "$flaws" "$port" "$out/tests-access.log") || { echo "server did not start" > "$out/tests.txt"; return 1; }
-  BASE_URL="http://127.0.0.1:$port/v1" node --test --test-reporter=tap tests/ > "$out/tests.txt" 2>&1
+  BASE_URL="http://127.0.0.1:$port/v1" node --test --test-reporter=tap tests/authz.test.mjs > "$out/tests.txt" 2>&1
   rc=$?
   echo "exit code: $rc" >> "$out/tests.txt"
   stop "$pid"
@@ -98,6 +108,7 @@ if run 3; then
   start_job condition section3-a2-get-order-no-owner get-order-no-owner 3103 ""
   start_job condition section3-b3-no-user get-order-no-owner 3104 no-user
   start_job condition section3-b4-no-product-dictionary get-order-no-owner 3105 no-product-dictionary
+  start_job who_sent 3106
   wait_jobs || abort "a section 3 condition could not be set up"
   echo "[$(el)s] section 3 done"
 fi
@@ -117,6 +128,6 @@ if run 4; then
   echo "[$(el)s] section 4 done"
 fi
 
-node scripts/summary.mjs results || abort "results/summary.md could not be written"
+node scripts/summary.mjs results || { grep -q '^RUN INVALID' results/summary.md 2>/dev/null || echo "RUN INVALID: scripts/summary.mjs failed" >> results/summary.md; exit 1; }
 
 echo "[$(el)s] done" | tee results/total.txt
