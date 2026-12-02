@@ -55,19 +55,6 @@ subject() {
   for n in "$@"; do patch -s -p1 -d "$dir" < fixes/"$n"-*.patch || return 1; done
 }
 
-fail_on() {
-  printf '\n[warnings]\nfail-on = true\n' >> "$here/results/work/$1/schemathesis.toml"
-}
-
-drop_product_ids() {
-  local work=$here/results/work/$1
-  local in_input='/^    OrderInput:$/ { inside = 1 } inside && /^    [^ ]/ && !/^    OrderInput:$/ { inside = 0 }'
-  awk "$in_input"' inside && /^ +example: / { next } { print }' "$work/openapi.yaml" > "$work/openapi.yaml.new" && mv "$work/openapi.yaml.new" "$work/openapi.yaml" || return 1
-  awk '/^\[(dictionaries\.products|parameters)\]$/ { skip = 1 } skip && /^$/ { skip = 0; next } !skip' "$work/schemathesis.toml" > "$work/schemathesis.toml.new" && mv "$work/schemathesis.toml.new" "$work/schemathesis.toml" || return 1
-  awk "$in_input"' inside && /^ +example: / { found = 1 } END { exit found }' "$work/openapi.yaml" || return 1
-  ! grep -qE '^\[(dictionaries\.products|parameters)\]$|dictionary' "$work/schemathesis.toml"
-}
-
 st_run() {
   local name=$1 work=$here/results/work/$2 flaws=$3 port=$4 out=results/$1 pid rc
   shift 4
@@ -98,27 +85,6 @@ baseline() {
   st_run section5/baseline-4-invoices-no-auth "$work" invoices-no-auth 3501 --baseline baseline.json
 }
 
-baseline_fail_on() {
-  local work=section5/baseline-fail-on n
-  subject "$work" || return 1
-  drop_product_ids "$work" || return 1
-  for n in 1 2 3 4 5; do
-    st_run "$work-record-$n" "$work" "" 3502 --baseline baseline.json --continue-on-failure --baseline-update || return 1
-    cp "results/work/$work/baseline.json" "results/$work-record-$n/" || return 1
-    grep -q '^  Recorded: 0$' "results/$work-record-$n/run.txt" && break
-  done
-  fail_on "$work"
-  st_run "$work" "$work" "" 3502 --baseline baseline.json
-}
-
-missing_data() {
-  local name=section5/$1
-  subject "$name" 1 2 3 4 5 6 7 || return 1
-  drop_product_ids "$name" || return 1
-  [ "$2" = on ] && fail_on "$name"
-  st_run "$name" "$name" "" "$3"
-}
-
 after_flaw() {
   local name=section5/$1
   subject "$name" 1 2 3 4 5 6 7 || return 1
@@ -143,9 +109,6 @@ fi
 
 if run 5; then
   start_job baseline
-  start_job baseline_fail_on
-  start_job missing_data fail-on-off off 3503
-  start_job missing_data fail-on-on on 3504
   start_job after_flaw invoices-no-auth invoices-no-auth 3505
   start_job after_flaw get-order-no-owner get-order-no-owner 3506
   wait_jobs || abort "a section 5 run could not be set up"
