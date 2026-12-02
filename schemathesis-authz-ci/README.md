@@ -30,7 +30,7 @@ Each job writes its part of `results/summary.md` to its job summary and uploads 
 
 The base server requires a bearer token on every operation except `GET /products/{id}`, which the definition marks with `security: []`, and lets only the owner read or change an order, its items, invoices and refunds. `POST /v1/login`, which is not in the definition, returns a new token for alice or bob. At start the server has two products and one order of bob. Each line of its access log has the method, the path, the user the bearer token belongs to (`-` without a token, `invalid` for a token it did not issue), the status and the `X-Schemathesis-TestCaseId` header.
 
-`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers` and sets no `user`, so each operation starts as alice, the first entry of `auth.json`. It also gives `productId` the two product IDs, sets `max-examples` to 1, and turns off the cache and the example database. Every run starts a new server and copies the files into a new directory under `results/work/`.
+`auth.json` logs in alice and bob through `loginEndpointAuth`. `schemathesis.toml` lists alice and bob as `peers` and sets no `user`, so each operation starts as alice, the first entry of `auth.json`. It also gives `productId` the two product IDs, and turns off the cache and the example database. Every run starts a new server and copies the files into a new directory under `results/work/`.
 
 ## Outputs
 
@@ -43,7 +43,7 @@ Under `results/`:
 | `<condition>/tests.txt` | TAP output of `node --test`, ending with its exit code |
 | `<condition>/tests-access.log` | Access log of the server during the tests |
 | `section3-base/vcr.yaml` | VCR report of the base run |
-| `section3-base/requests.md` | Every request of the base run in the order the server received it: phase, method, path and query, body, sender, status and the checks run on it |
+| `section3-base/requests.md` | Requests of the base run: counts by operation and sender, the requests sent as bob after the last request sent as alice before each, and every request in the order the server received it with its phase, method, path and query, body, sender, status and the checks run on it |
 | `section3-who-sent/report/` | HAR and VCR reports of the extra base run |
 | `section3-who-sent/who-sent.json` | Lines that mention bob in the output and the reports, the `Authorization` values in the reports, and the reads sent as bob in the access log |
 | `summary.md` | The tables of the summary |
