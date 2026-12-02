@@ -12,7 +12,6 @@ const result = (name) => {
     exitCode: Number(text.match(/^exit code: (\d+)$/m)?.[1] ?? NaN),
     codes: [...new Set([...text.matchAll(/^- (ST\d+) /gm)].map((m) => m[1]))],
     seed: text.match(/^Seed: (\d+)$/m)?.[1] ?? '',
-    bobReads: access.filter((l) => /^GET \S+ user=bob /.test(l)).length,
     bobOrderReads: access.filter((l) => /^GET \/v1\/orders\/[^/\s?]+ user=bob /.test(l)).length,
   };
 };
@@ -69,11 +68,11 @@ if (has('section3-base')) {
     out.push(block([section(first(name).text, '=== FAILURES ===', '=== WARNINGS ==='), '', `exit code: ${first(name).exitCode}`].join('\n')), '');
   }
 
-  out.push('### Exit code and reads sent as bob', '');
-  out.push('Reads sent as bob are the `GET` lines with `user=bob` in the access log of the API server during the run.', '');
-  out.push('| Condition | Exit code | Reads sent as bob | `GET /orders/{id}` sent as bob |', '|---|--:|--:|--:|');
+  out.push('### Exit code and `GET /orders/{id}` sent as bob', '');
+  out.push('`GET /orders/{id}` sent as bob counts the `GET /v1/orders/<id>` lines with `user=bob` in the access log of the API server during the run.', '');
+  out.push('| Condition | Exit code | `GET /orders/{id}` sent as bob |', '|---|--:|--:|');
   for (const [name, text] of conditions3) {
-    out.push(`| ${text} | ${first(name).exitCode} | ${first(name).bobReads} | ${first(name).bobOrderReads} |`);
+    out.push(`| ${text} | ${first(name).exitCode} | ${first(name).bobOrderReads} |`);
   }
   out.push('');
 
