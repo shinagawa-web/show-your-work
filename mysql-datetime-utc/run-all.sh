@@ -54,7 +54,7 @@ run_condition() {
   dc down -v -t 1 > /dev/null 2>&1
   dc up -d --wait --wait-timeout 180 mysql > "$out/mysql-up.log" 2>&1 || echo "mysql did not become healthy" >> "$out/invalid.txt"
   printf 'phase\tTZ\tdefault_timezone\tactual\tid\tstatus\tlocation\n' > "$out/rows.tsv"
-  while IFS=$'\t' read -r phase tz dtz; do
+  while IFS=$'\t' read -r -u 3 phase tz dtz; do
     export APP_TZ=$tz APP_DEFAULT_TIMEZONE=$dtz
     dc up -d --no-deps --force-recreate app > "$out/$phase-app-up.log" 2>&1
     if ! wait_up; then
@@ -72,7 +72,7 @@ run_condition() {
     dc exec -T app cat log/development.log > "$out/$phase-development.log" 2>&1
     grep 'INSERT INTO `orders`' "$out/$phase-development.log" > "$out/$phase-insert.log"
     dc logs app > "$out/$phase-app.log" 2>&1
-  done < <(awk 'NR > 1' "conditions/$c.tsv")
+  done 3< <(awk 'NR > 1' "conditions/$c.tsv")
   for id in $(awk -F'\t' 'NR > 1 && $5 != "" { print $5 }' "$out/rows.tsv"); do
     python3 scripts/client.py show "$id" > "$out/show-$id.json" 2> "$out/show-$id.err"
     mysql_q -t -e "SELECT created_at FROM orders WHERE id = $id" > "$out/sql-$id.txt" 2>&1
