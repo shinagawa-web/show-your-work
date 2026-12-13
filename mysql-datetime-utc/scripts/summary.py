@@ -12,7 +12,7 @@ CONVERT = "SELECT CONVERT_TZ(created_at, '+00:00', '+09:00')"
 CHANGED = {
     "tz-tokyo": "`TZ=Asia/Tokyo` for the Rails process",
     "default-timezone-local": "`config.active_record.default_timezone = :local`",
-    "local-and-tz-tokyo": "Both of the above",
+    "local-and-tz-tokyo": "`config.active_record.default_timezone = :local` and `TZ=Asia/Tokyo`",
 }
 invalid = []
 
@@ -106,7 +106,7 @@ s4 = [(j, c) for j, c in jobs if c != "baseline"]
 if s4:
     out.append("## " + ", ".join(j for j, _ in s4) + "\n")
     out.append(
-        "Each row changes one thing from the baseline, starts Rails with it, creates one order through the scaffold form, "
+        "Each row starts Rails with a change from the baseline, creates one order through the scaffold form, "
         "and reads it from Rails as JSON and from MySQL with the `mysql` CLI. "
         "In `s4-local-and-tz-tokyo`, one order is created with the baseline settings first, then Rails is restarted with both changes "
         "and a second order is created; both are read after the restart. "
