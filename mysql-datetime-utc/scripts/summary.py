@@ -68,6 +68,8 @@ def load(cond):
         for k in ("json", "sql", "convert"):
             r[k + "_h"] = hours(r[k], r["actual"])
         rows.append(r)
+    if (d / "invalid.txt").exists():
+        invalid.extend(f"{cond}: {l}" for l in (d / "invalid.txt").read_text().splitlines())
     tzs = (d / "mysql-time-zone.txt").read_text() if (d / "mysql-time-zone.txt").exists() else ""
     if not re.search(r"\| SYSTEM +\| UTC +\|", tzs):
         invalid.append(f"{cond}: MySQL @@global.time_zone is not SYSTEM with @@system_time_zone UTC (mysql-time-zone.txt)")
