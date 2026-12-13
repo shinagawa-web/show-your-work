@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--protocol=TCP", "-h", "127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 180
+
+  app:
+    image: mysql-datetime-utc-app:local
+    build: app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      TZ: ${APP_TZ:?}
+      DEFAULT_TIMEZONE: ${APP_DEFAULT_TIMEZONE:?}
+    volumes:
+      - ./scripts/start-app.sh:/start-app.sh:ro
+    command: ["/start-app.sh"]
+    ports:
+      - "127.0.0.1:3000:3000"

@@ -1,0 +1,5 @@
+job	condition
+s2-baseline	baseline
+s4-tz-tokyo	tz-tokyo
+s4-default-timezone-local	default-timezone-local
+s4-local-and-tz-tokyo	local-and-tz-tokyo
