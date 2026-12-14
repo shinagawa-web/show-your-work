@@ -1,0 +1,46 @@
+--- a/server.mjs
++++ b/server.mjs
+@@ -78,13 +78,6 @@
+   next();
+ }
+ 
+-function optionalAuthenticate(req, res, next) {
+-  const match = /^Bearer (.+)$/.exec(req.get('authorization') || '');
+-  const user = match && tokens.get(match[1]);
+-  if (user) req.user = user;
+-  next();
+-}
+-
+ api.get('/products/:id', (req, res) => {
+   const product = products.get(req.params.id);
+   if (!product) return error(res, 404, 'not_found', 'The product does not exist.');
+@@ -99,14 +92,6 @@
+   });
+ }
+ 
+-api.get('/orders/:id/items/:itemId', optionalAuthenticate, (req, res) => {
+-  const order = ownedOrder(req);
+-  const item = items.get(req.params.itemId);
+-  if (!order || !item || item.orderId !== order.id) return error(res, 404, 'not_found', 'The item does not exist.');
+-  const { id, productId, quantity } = item;
+-  res.json({ id, productId, quantity });
+-});
+-
+ api.use(authenticate);
+ 
+ const ownedOrder = (req, allowOthers = false) => {
+@@ -143,6 +128,14 @@
+   res.json(orderView(order));
+ });
+ 
++api.get('/orders/:id/items/:itemId', (req, res) => {
++  const order = ownedOrder(req);
++  const item = items.get(req.params.itemId);
++  if (!order || !item || item.orderId !== order.id) return error(res, 404, 'not_found', 'The item does not exist.');
++  const { id, productId, quantity } = item;
++  res.json({ id, productId, quantity });
++});
++
+ api.post('/refunds', (req, res) => {
+   const body = req.body;
+   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'invalid_request', 'The body must be an object.');

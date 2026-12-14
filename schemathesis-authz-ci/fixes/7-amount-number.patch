@@ -1,0 +1,11 @@
+--- a/server.mjs
++++ b/server.mjs
+@@ -37,7 +37,7 @@
+ 
+ function orderView(order) {
+   const orderItems = [...items.values()].filter((i) => i.orderId === order.id).map(({ id, productId, quantity }) => ({ id, productId, quantity }));
+-  const view = { id: order.id, status: order.status, amount: String(order.amount), items: orderItems, created_at: order.created_at };
++  const view = { id: order.id, status: order.status, amount: order.amount, items: orderItems, created_at: order.created_at };
+   return view;
+ }
+ 
