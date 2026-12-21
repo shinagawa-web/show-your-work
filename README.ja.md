@@ -43,4 +43,4 @@
 | [read-committed-lost-update-patterns](read-committed-lost-update-patterns/README.md) | [トランザクション内でも在庫がずれる2つの原因](https://zenn.dev/shinagawa_web/articles/read-committed-lost-update-patterns) |
 | [select-for-update-throughput-ceiling](select-for-update-throughput-ceiling/README.md) | [セール時だけ注文が詰まるのはFOR UPDATE中の処理](https://zenn.dev/shinagawa_web/articles/select-for-update-throughput-ceiling) |
 | [transient-502-keepalive-reuse](transient-502-keepalive-reuse/README.md) | [nginxで502が稀に発生する原因はkeepalive接続](https://zenn.dev/shinagawa_web/articles/transient-502-keepalive-reuse) |
-| [turborepo-cache-misses](turborepo-cache-misses/README.md) | — |
+| [turborepo-cache-misses](turborepo-cache-misses/README.md) | [Turborepoのキャッシュで、PRでは緑のテストがマージ後に落ちる](https://qiita.com/shinagawa-web/items/b6aaf2630f2a677e1d47) |
