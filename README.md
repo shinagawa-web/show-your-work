@@ -43,4 +43,4 @@ Each folder is one verification, run by `.github/workflows/<folder>.yml` on GitH
 | [read-committed-lost-update-patterns](read-committed-lost-update-patterns/README.md) | [Negative stock and lost updates in a Postgres transaction](https://dev.to/shinagawa-web/negative-stock-and-lost-updates-in-a-postgres-transaction-5hb) |
 | [select-for-update-throughput-ceiling](select-for-update-throughput-ceiling/README.md) | [Orders stall only during sales: work done while holding a SELECT FOR UPDATE lock](https://dev.to/shinagawa-web/postgres-for-update-caps-throughput-at-1-lock-hold-time-3598) |
 | [transient-502-keepalive-reuse](transient-502-keepalive-reuse/README.md) | [Intermittent nginx 502s from reused keepalive connections](https://dev.to/shinagawa-web/intermittent-nginx-502s-from-reused-keepalive-connections-2hb2) |
-| [turborepo-cache-misses](turborepo-cache-misses/README.md) | — |
+| [turborepo-cache-misses](turborepo-cache-misses/README.md) | [With Turborepo's cache, tests that pass in PR CI fail after merge](https://dev.to/shinagawa-web/with-turborepos-cache-tests-that-pass-in-pr-ci-fail-after-merge-2b8m) |
